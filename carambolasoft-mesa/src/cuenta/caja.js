@@ -72,15 +72,17 @@ export function movimientos({ facturas = [], abonos = [], gastos = [], maq = [],
  * Inventario vendido (para cuadrar la nevera): unidades por producto de las cuentas facturadas en el turno,
  * de mayor a menor. No cuenta tiempo, garita, pedidos cancelados, pagos de fiado ni saldos traspasados.
  */
-export function inventarioVendido({ facturas = [], pedidos = [], productos = [] }) {
+export function inventarioVendido({ facturas = [], pedidos = [], productos = [], canceladas = [] }) {
   const cuentas = new Set(facturas.flatMap((f) => [f.CuentaId, ...(f.CuentasIncluidas ?? [])]));
+  const sinCobro = new Set(canceladas);   // cuentas canceladas con productos consumidos: también salieron de la nevera
   const nombre = new Map(productos.map((p) => [p.Id, p.Nombre]));
   const conteo = new Map();
   for (const p of pedidos) {
-    if (!cuentas.has(p.CuentaId) || p.EstadoPedido !== 'ENTREGADO') continue;
+    if (!(cuentas.has(p.CuentaId) || (p.SinCobro && sinCobro.has(p.CuentaId))) || p.EstadoPedido !== 'ENTREGADO') continue;
     if (p.CategoriaConsumo === 'TIEMPO' || p.ProductoId === PRODUCTO_GARITA_ID || esLineaSaldo(p)) continue;
-    const n = nombre.get(p.ProductoId) ?? p.Detalle;
-    if (!n) continue;
+    const base = nombre.get(p.ProductoId) ?? p.Detalle;
+    if (!base) continue;
+    const n = p.SinCobro ? `${base} (cancelado, consumido)` : base;
     conteo.set(n, (conteo.get(n) ?? 0) + p.Cantidad);
   }
   const filas = [...conteo].map(([n, cant]) => ({ nombre: n, cant })).sort((a, b) => b.cant - a.cant || a.nombre.localeCompare(b.nombre, 'es'));

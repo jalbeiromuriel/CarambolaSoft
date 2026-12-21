@@ -11,7 +11,7 @@ import { categoriaDe, categoriasVisibles, filtrar, masVendidos, loDeSiempre, res
 import { msJugados, msChicoActual, estaCorriendo, iniciarChico, terminarChico, repartirChico, tarifaDe, tiemposMesa, duracionMin, hms } from '../cuenta/tiempo.js';
 import { METODOS, planCobro } from '../cuenta/cobro.js';
 import { grupoDe } from '../cuenta/grupos.js';
-import { estadoReloj, marcadaPorDefecto, mmss } from '../cuenta/garita.js';
+import { estadoReloj, marcadaPorDefecto, mmss, PRODUCTO_LIBRE_ID } from '../cuenta/garita.js';
 import { agregarPersona, cobrarAviso, cerrarReloj } from '../cuenta/garitaDb.js';
 import { datosFactura, datosFacturas, leerCuentasPago } from '../cuenta/fiadosDb.js';
 import { repartirSubtotales } from '../cuenta/dividir.js';
@@ -20,6 +20,8 @@ import PierdePaga from '../components/PierdePaga.jsx';
 import { jugadoresDeMesa, preseleccion } from '../cuenta/pierdePaga.js';
 import { leerAlineaciones, leerPerdedores, guardarPerdedores, listarClientes, perdedoresEnJuego, cerrarPartidasMesa } from '../marcador/datos.js';
 import PasarSaldo from '../components/PasarSaldo.jsx';
+import CancelarCuenta from '../components/CancelarCuenta.jsx';
+import { cancelarCuentas } from '../cuenta/cancelarDb.js';
 import NombreCuenta, { partesNombre } from '../components/NombreCuenta.jsx';
 import { revisarAperturas, cuentaQueChoca } from '../cuenta/nombres.js';
 import { planTraspaso, lineaSaldo, esLineaSaldo, saldoTraspasado } from '../cuenta/traspaso.js';
@@ -74,6 +76,7 @@ export default function DetalleCuenta({ cuentaId, volver }) {
   const [dividir, setDividir] = useState(false); // dividir la cuenta entre varios pagadores
   const [pierde, setPierde] = useState(null);    // Pierde y Paga: { mesa, jugadores, marcados } — terminar chico en billar
   const [pasar, setPasar] = useState(false);     // "Pasar saldo a…": el resto de la cuenta pasa a la cuenta de un amigo
+  const [cancelar, setCancelar] = useState(false); // «Cancelar sin cobrar» (cuenta o mesa entera)
   const [pidePin, setPidePin] = useState(null); // { luego } — un Admin autoriza (fiar siendo Empleado)
   const [aviso, setAviso] = useState('');
   const [ahora, setAhora] = useState(Date.now());
@@ -161,7 +164,7 @@ export default function DetalleCuenta({ cuentaId, volver }) {
   else if (filtro === 'siempre') lista = idsSiempre.map((id) => productos.find((p) => p.Id === id)).filter(Boolean);
   else if (filtro === 'fav') lista = productos.filter((p) => p.Favorito);
   else if (filtro !== 'todos') lista = productos.filter((p) => categoriaDe(p, categorias).clave === filtro);
-  lista = filtrar(lista.filter((p) => !/garita/i.test(p.Nombre)), q); // la garita se cobra con ＋ Persona y el aviso, no desde el catálogo
+  lista = filtrar(lista.filter((p) => !/garita/i.test(p.Nombre) && p.Id !== PRODUCTO_LIBRE_ID), q); // la garita se cobra con ＋ Persona y el aviso, no desde el catálogo
 
   // ── Pedidos (espejo local del trigger: el stock baja al entregar)
   const SEG_CARRITO = 6000;
@@ -296,6 +299,17 @@ export default function DetalleCuenta({ cuentaId, volver }) {
       if (mesa) await put('MESAS_BILLAR', { ...mesa, Estado: 'DISPONIBLE' });
     }
     volver();
+  }
+
+  // ── Cancelar sin cobrar (cuenta/cancelar.js): los clientes se fueron, se abrió por error… Con motivo y PIN; queda en el cierre.
+  // El tiempo solo se pierde si se cancela la mesa entera; si quedan cuentas, el reloj sigue en la mesa.
+  const valorCancelar = (c, mesaEntera) => (mesaEntera ? totalDe(c) : consumoDe(c));
+  async function confirmarCancelar({ cuentas, motivo, vuelve, autorizo }) {
+    const quedan = grupo.filter((c) => !cuentas.some((x) => x.Id === c.Id));
+    await cancelarCuentas({ cuentas, quedan, pedidos, productos, valorDe: (c) => valorCancelar(c, !quedan.length), motivo, vuelve, usuario, autorizo });
+    setCancelar(false);
+    if (!quedan.length) { volver(); return; }
+    setActivaId(quedan[0].Id); decir('Cuenta cancelada ✓ · queda en el cierre'); await cargar();
   }
 
   // ── Vincular cliente a la cuenta abierta (habilita fiado y ⭐ visitas)
@@ -478,6 +492,7 @@ export default function DetalleCuenta({ cuentaId, volver }) {
         <div className="mb-n"><small>TOTAL MESA{grupo.length > 1 ? ` · ${grupo.length} CUENTAS` : ''}</small><b className={esBillar && taxi && !soloTotal ? '' : 'v'}>{fmt(totalMesa)}</b></div>
         <div className="mb-sp" />
         <button className="mb-b" onClick={abrirRecibo}>🧾 Recibo</button>
+        <button className="mb-b rojo" onClick={() => (totalMesa > 0 || chicoCorre ? setCancelar(true) : cerrarMesa())} title="No se va a cobrar: pide motivo y PIN de Admin">✕ Cancelar</button>
         <button className="mb-b oro" onClick={cerrarMesa}>{esGarita ? 'Terminar garita' : 'Cerrar mesa'}</button>
         {esBillar && taxi && <button className={`mb-b ${estaCorriendo(taxi) ? 'stop' : 'go'}`} onClick={cambiarChico}>{estaCorriendo(taxi) ? '■ Terminar chico' : '▶ Iniciar'}</button>}
       </div>
@@ -869,6 +884,10 @@ export default function DetalleCuenta({ cuentaId, volver }) {
       {pidePin && <PinAdmin motivo={pidePin.motivo ?? 'Un Empleado no puede fiar. Un Admin digita su PIN para autorizar este fiado.'}
         cancelar={() => setPidePin(null)}
         ok={(a) => { pidePin.luego(a); if (cobro) setCobro((c) => ({ ...c, autorizoId: a.Id })); setPidePin(null); }} />}
+
+      {cancelar && <CancelarCuenta cuenta={cuenta} grupo={grupo} pedidos={pedidos} valorDe={valorCancelar}
+        tiempoTexto={esBillar && taxi && tiempoMesa > 0 ? `${duracionMin(Math.ceil(msJugados(taxi, ahora) / 60000))} de mesa` : ''}
+        cerrar={() => setCancelar(false)} confirmar={confirmarCancelar} />}
 
       {pasar && <PasarSaldo cuenta={cuenta} total={total} abiertas={todasCuentas.filter((c) => c.Estado === 'ABIERTA')} totalDe={(c) => (grupo.some((x) => x.Id === c.Id) ? totalDe(c) : consumoDe(c))}
         chicoCorriendo={chicoCorre} terminarChico={() => { setPasar(false); cambiarChico(); }} confirmar={confirmarTraspaso} cerrar={() => setPasar(false)} />}

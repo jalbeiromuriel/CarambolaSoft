@@ -5,6 +5,7 @@ import { productosBajoMargen, MARGEN_OBJETIVO } from './inventario.js';
 import { saldoFondo, deudaCaja, BASE_FONDO } from './maquinas.js';
 import { perdidaIncobrables } from './fiados.js';
 import { ingresosPorMesa } from './porMesa.js';
+import { mediodia } from './turno.js';
 
 export const PERIODOS = [['hoy', 'Hoy'], ['semana', 'Semana'], ['quincena', 'Quincena'], ['mes', 'Mes'], ['rango', '📅 Rango']];
 export const BINS_HORA = ['4p', '6p', '8p', '10p', '12a', '2a'];   // franjas de 2 h desde las 4 p. m. hasta las 4 a. m.
@@ -26,7 +27,9 @@ export function rangoPeriodo(filtro, { ahora = Date.now(), desde = '', hasta = '
   return { ini, fin, iniPrev: ini - largo, finPrev: ini };
 }
 
-const enRango = (x, ini, fin) => { const t = fechaDe(x); return t >= ini && t < fin; };
+const diaDe = (x) => (x.FechaTurno ? mediodia(x.FechaTurno) : fechaDe(x));   // el día es el del turno
+const neto = (f) => (f.TotalPagar ?? 0) - (f.SubtotalTraspaso ?? 0);   // el saldo que llega de otra cuenta ya se vendió en su factura
+const enRango = (x, ini, fin) => { const t = diaDe(x); return t >= ini && t < fin; };
 const vigentes = (facturas) => facturas.filter((f) => f.EstadoPago !== 'ANULADO' && !f.Migrado);   // los fiados importados del POS no son ventas nuevas
 const suma = (l, f) => l.reduce((t, x) => t + f(x), 0);
 const variacion = (act, prev) => (prev > 0 ? ((act - prev) / prev) * 100 : null);   // null = sin periodo anterior con qué comparar
@@ -35,13 +38,13 @@ function resumenPeriodo({ facturas, pedidos, productos, gastos }, ini, fin) {
   const f = vigentes(facturas).filter((x) => enRango(x, ini, fin));
   const g = gastos.filter((x) => enRango(x, ini, fin));
   const inf = informeDia({ facturas: f, pedidos, productos });
-  const vendido = suma(f, (x) => x.TotalPagar ?? 0);
+  const vendido = suma(f, neto);
   return { facturas: f, vendido, ganancia: inf.ganancia, gastos: suma(g, (x) => x.Monto ?? 0), inf, nVentas: f.filter((x) => !x.DivisionDeFacturaId).length };
 }
 
 /** Todo el tablero listo para pintar. `fiados` = lista de cargarFiados() ({ cliente, deuda, facturas:[{saldo, FechaHora}] }). */
-export function estadisticas({ facturas = [], pedidos = [], productos = [], gastos = [], cuentas = [], mesas = [], horasAtencion, fiados = [], maq = [], baseFondo = BASE_FONDO, cierres = [], objetivo = MARGEN_OBJETIVO, filtro = 'mes', desde = '', hasta = '', ahora = Date.now() }) {
-  const r = rangoPeriodo(filtro, { ahora, desde, hasta });
+export function estadisticas({ facturas = [], pedidos = [], productos = [], gastos = [], cuentas = [], mesas = [], horasAtencion, fiados = [], maq = [], baseFondo = BASE_FONDO, cierres = [], objetivo = MARGEN_OBJETIVO, filtro = 'mes', desde = '', hasta = '', ahora = Date.now(), hoy = ahora }) {
+  const r = rangoPeriodo(filtro, { ahora: hoy, desde, hasta });
   const act = resumenPeriodo({ facturas, pedidos, productos, gastos }, r.ini, r.fin);
   const prev = resumenPeriodo({ facturas, pedidos, productos, gastos }, r.iniPrev, r.finPrev);
   const dias = Math.round((r.fin - r.ini) / DIA);
@@ -56,14 +59,14 @@ export function estadisticas({ facturas = [], pedidos = [], productos = [], gast
   const nBarras = Math.min(dias, 31), porDia = [];
   for (let i = nBarras - 1; i >= 0; i--) {
     const d0 = inicioDia(r.fin - 1) - i * DIA;
-    porDia.push({ fecha: d0, total: suma(act.facturas.filter((f) => enRango(f, d0, d0 + DIA)), (f) => f.TotalPagar ?? 0) });
+    porDia.push({ fecha: d0, total: suma(act.facturas.filter((f) => enRango(f, d0, d0 + DIA)), neto) });
   }
 
   // Mapa de calor día de la semana (lun=0) × franja de 2 h desde las 4 p. m.
   const calor = Array.from({ length: 7 }, () => Array(BINS_HORA.length).fill(0));
   for (const f of act.facturas) {
     const d = new Date(fechaDe(f)); const bin = Math.floor(((d.getHours() - 16 + 24) % 24) / 2);
-    if (bin < BINS_HORA.length) calor[(d.getDay() + 6) % 7][bin] += f.TotalPagar ?? 0;
+    if (bin < BINS_HORA.length) calor[(new Date(diaDe(f)).getDay() + 6) % 7][bin] += neto(f);
   }
 
   // Origen de la plata
@@ -79,7 +82,7 @@ export function estadisticas({ facturas = [], pedidos = [], productos = [], gast
 
   // Métodos de pago (lo cobrado al vender; el fiado va aparte)
   const metodos = {};
-  for (const f of act.facturas) for (const p of partesFactura(f)) metodos[p.metodo] = (metodos[p.metodo] ?? 0) + (p.monto ?? 0);
+  for (const f of act.facturas) for (const p of partesFactura(f)) if (p.metodo !== 'TRASPASO') metodos[p.metodo] = (metodos[p.metodo] ?? 0) + (p.monto ?? 0);
 
   const top = act.inf.filas.filter((x) => x.nombre !== 'Tiempo de mesa' && x.ingresos > 0)
     .map((x) => ({ ...x, margen: (x.ganancia / x.ingresos) * 100 })).sort((a, b) => b.ganancia - a.ganancia).slice(0, 5);

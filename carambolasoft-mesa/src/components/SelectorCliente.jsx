@@ -11,9 +11,9 @@ export { etiquetaCliente };
 export const etiquetaDe = ({ cliente, nombre }) => nombre.trim() || etiquetaCliente(cliente);
 
 /** ⭐ suma una visita al cliente elegido. */
-/** Personas a abrir: modo varios → toda la lista; modo uno → la selección única. */
+/** Personas a abrir: modo varios → toda la lista y el nombre que quedó escrito; modo uno → la selección única. */
 export const personasDe = (valor, varios = false) => (varios
-  ? (valor.lista ?? []).map((x) => ({ cliente: x.cliente ?? null, etiqueta: etiquetaDe({ cliente: x.cliente, nombre: x.nombre ?? '' }) })).filter((x) => x.etiqueta)
+  ? [...(valor.lista ?? []), ...(valor.nombre?.trim() ? [{ cliente: null, nombre: valor.nombre }] : [])].map((x) => ({ cliente: x.cliente ?? null, etiqueta: etiquetaDe({ cliente: x.cliente, nombre: x.nombre ?? '' }) })).filter((x) => x.etiqueta)
   : (etiquetaDe(valor) ? [{ cliente: valor.cliente ?? null, etiqueta: etiquetaDe(valor) }] : []));
 
 export const sumarVisita = (cliente) => cliente && put('CLIENTES', { ...cliente, Visitas: (cliente.Visitas ?? 0) + 1 });
@@ -63,6 +63,7 @@ export default function SelectorCliente({ valor, onChange, onModoNuevo, error, s
   const alternar = (c) => { onChange({ ...valor, lista: estaEn(c) ? lis.filter((x) => x.cliente?.Id !== c.Id) : [...lis, { k: c.Id, cliente: c, nombre: '' }] }); setError(''); };
   const agregarLibre = () => { const n = (valor.nombre ?? '').trim(); if (!n) return; onChange({ ...valor, nombre: '', lista: [...lis, { k: `l${Date.now()}`, cliente: null, nombre: n }] }); setError(''); };
   if (varios) {
+    const escrito = (valor.nombre ?? '').trim(), total = lis.length + (escrito ? 1 : 0);   // lo escrito cuenta aunque no se presione Enter
     const filtrados = clientes.filter((c) => !q || norm(c.Nombre).includes(q) || norm(c.Apodo).includes(q));
     return (
       <>
@@ -88,11 +89,12 @@ export default function SelectorCliente({ valor, onChange, onModoNuevo, error, s
         <input value={valor.nombre ?? ''} onChange={(e) => onChange({ ...valor, nombre: e.target.value })}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); agregarLibre(); } }} placeholder="El Tigre, mesa ventana, Doña Marta…" />
         <div className="pn-van">
-          <label>Van a abrir · {lis.length} {lis.length === 1 ? 'cuenta' : 'cuentas'}</label>
+          <label>Van a abrir · {total} {total === 1 ? 'cuenta' : 'cuentas'}</label>
           <div className="pn-chips">
-            {lis.length === 0 && <span className="pn-vacio">Marca clientes o escribe un nombre.</span>}
+            {total === 0 && <span className="pn-vacio">Marca clientes o escribe un nombre.</span>}
             {lis.map((x) => <span key={x.k} className="pn-chip">{x.cliente ? (x.nombre?.trim() || etiquetaCliente(x.cliente)) : x.nombre}
               <i onClick={() => onChange({ ...valor, lista: lis.filter((y) => y.k !== x.k) })}>✕</i></span>)}
+            {escrito && <span className="pn-chip">{escrito}<i onClick={() => onChange({ ...valor, nombre: '' })}>✕</i></span>}
           </div>
         </div>
       </>

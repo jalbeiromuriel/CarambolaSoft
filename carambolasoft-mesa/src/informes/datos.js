@@ -58,10 +58,10 @@ export function detalleVentas({ facturas = [], pedidos = [], productos = [], eti
 }
 
 /** Todo lo del cierre/turno listo para pintar: resumen, arqueo (si está sellado) y detalle. */
-export function datosCierre({ facturas, abonos, gastos, maq = [], pers = [], pedidos, productos, etiquetaDe, cierre = null, notas = [] }) {
+export function datosCierre({ facturas, abonos, gastos, maq = [], pers = [], pedidos, productos, etiquetaDe, cierre = null, notas = [], canceladas = [], fechaTurno = null }) {
   const resumen = resumenTurno({ facturas, abonos, gastos, maq, pers });
   return {
-    resumen, cierre, sellado: !!cierre, notas,
+    resumen, cierre, sellado: !!cierre, notas, canceladas, fechaTurno,
     arqueo: cierre ? { esperado: cierre.EfectivoEsperado ?? resumen.efectivoEsperado, contado: cierre.EfectivoReportado, ...arqueo(cierre.EfectivoEsperado ?? resumen.efectivoEsperado, cierre.EfectivoReportado) } : null,
     detalle: detalleVentas({ facturas, pedidos, productos, etiquetaDe }),
     gastos: [...gastos].sort((a, b) => (a.FechaHora ?? '').localeCompare(b.FechaHora ?? '')),
@@ -78,6 +78,7 @@ export function textoCierre(d, fecha) {
   for (const m of Object.keys(r.porMetodo)) if (r.porMetodo[m]) l.push(`• ${nombreMetodo(m)}: ${fmt(r.porMetodo[m])}`);
   if (r.totalCobros) l.push(`Cobros de fiado: +${fmt(r.totalCobros)}`);
   if (r.totalGastos) l.push(`Gastos: −${fmt(r.totalGastos)}`);
+  if (d.canceladas?.length) l.push(`Cuentas canceladas (${d.canceladas.length}, no suman): ${fmt(d.canceladas.reduce((t, c) => t + c.valor, 0))}`);
   l.push(`Efectivo esperado: *${fmt(r.efectivoEsperado)}*`);
   for (const n of d.notas ?? []) l.push(`Aclaración (${n.UsuarioNombre}): ${n.Texto}`);
   if (d.arqueo) l.push(`Contado: ${fmt(d.arqueo.contado)} · ${d.arqueo.estado === 'CUADRA' ? 'Cuadra ✓' : `${d.arqueo.estado === 'SOBRANTE' ? 'Sobrante' : 'Faltante'} ${fmt(Math.abs(d.arqueo.diferencia))}`}`);

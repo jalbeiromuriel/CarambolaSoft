@@ -11,6 +11,11 @@ import { cargarTurno, registrarGasto, cerrarCaja, agregarAclaracion } from '../c
 import { HojaCierre, HojaInformeDia } from '../informes/Hoja.jsx';
 import { datosCierre, informeDia, sugeridoPedido, textoCierre, textoInformeDia } from '../informes/datos.js';
 import FacturasBuscar from './FacturasBuscar.jsx';
+import { fechaBonita, mediodia } from '../cuenta/turno.js';
+import { listarCancelaciones } from '../cuenta/cancelar.js';
+import { exportarTodo, descargar } from '../db/respaldo.js';
+import { nombreArchivo } from '../db/respaldoLogica.js';
+import { escribirMeta } from '../db/repository.js';
 import './Panel.css';
 import './Caja.css';
 
@@ -18,6 +23,7 @@ const fmt = (n) => '$' + Math.round(n).toLocaleString('es-CO');
 const num = (v) => Number(String(v).replace(/\D/g, '')) || 0;
 const hora = (iso) => (iso ? new Date(iso).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' }) : '');
 const dia = (iso) => (iso ? new Date(iso).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+const diaHora = (iso) => (iso ? `${new Date(iso).toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short' })}, ${hora(iso)}` : '');
 const nombreMetodo = (v) => (v === 'TARJETA' ? 'Bancolombia' : METODOS.find((m) => m.v === v)?.t.replace(/^\S+\s/, '') ?? v);
 
 export default function Caja() {
@@ -58,7 +64,7 @@ export default function Caja() {
   // datos de un cierre ya sellado (por TurnoCajaId) o del turno abierto
   const datosDe = (c) => {
     const por = (l) => (c ? l.filter((x) => x.TurnoCajaId === c.TurnoCajaId) : l.filter((x) => x.TurnoCajaId == null));
-    return datosCierre({ facturas: por(t.facturasTodas), abonos: por(t.abonosTodos), gastos: por(t.gastosTodos), maq: por(t.maqMovs.filter((x) => x.Tipo === 'PRESTAMO' || x.Tipo === 'DEVOLUCION')), pers: por(t.persMovs), pedidos: t.pedidos, productos: t.productos, etiquetaDe: etiqueta, cierre: c, notas: c ? t.notas.filter((n) => n.CierreId === c.Id) : [] });
+    return datosCierre({ facturas: por(t.facturasTodas), abonos: por(t.abonosTodos), gastos: por(t.gastosTodos), maq: por(t.maqMovs.filter((x) => x.Tipo === 'PRESTAMO' || x.Tipo === 'DEVOLUCION')), pers: por(t.persMovs), pedidos: t.pedidos, productos: t.productos, etiquetaDe: etiqueta, cierre: c, fechaTurno: c ? c._fecha : t.fechaTurno, canceladas: c ? (c.Canceladas ?? listarCancelaciones(t.cuentas, c.TurnoCajaId)) : t.canceladas, notas: c ? t.notas.filter((n) => n.CierreId === c.Id) : [] });
   };
 
   return (
@@ -70,6 +76,9 @@ export default function Caja() {
         <div className="cj-cols">
           <div>
             <div className="cj-sec">Resumen del turno</div>
+            <div className="cj-turno">{t.fechaTurno
+              ? <><b>🕐 Turno del {fechaBonita(t.fechaTurno)}</b><span>Abrió {diaHora(t.apertura)} · sigue abierto hasta que cierres caja, aunque pasen las 12</span></>
+              : <span>🕐 Sin turno abierto. Empieza con la primera cuenta o venta.</span>}</div>
             <div className="cj-card">
               {METODOS_CAJA.map((m) => <div className="cj-mr" key={m}><span>{nombreMetodo(m)}</span><span className={r.porMetodo[m] ? 'y' : 'z'}>{fmt(r.porMetodo[m])}</span></div>)}
               <div className="cj-mr"><span>Fiado <small>(queda por cobrar)</small></span><span className={r.fiado ? 'y na' : 'z'}>{fmt(r.fiado)}</span></div>
@@ -82,6 +91,7 @@ export default function Caja() {
               {r.totalPrestPers > 0 && <div className="cj-mr lin"><span className="rojo">🤝 Préstamos al personal</span><span className="y rojo">−{fmt(r.totalPrestPers)}</span></div>}
               {r.totalDevPers > 0 && <div className="cj-mr lin"><span className="ver">↩ Abonos del personal</span><span className="y ver">+{fmt(r.totalDevPers)}</span></div>}
               {r.totalGastos > 0 && <div className="cj-mr lin"><span className="rojo">💸 Gastos del turno ({r.nGastos})</span><span className="y rojo">−{fmt(r.totalGastos)}</span></div>}
+              {t.canceladas.length > 0 && <div className="cj-mr lin"><span className="rojo">✕ Cuentas canceladas ({t.canceladas.length}) <small>no suman</small></span><span className="z">{fmt(t.totalCanceladas)}</span></div>}
               <div className="cj-mr esp"><span>💵 Efectivo esperado en cajón</span><span className="y">{fmt(r.efectivoEsperado)}</span></div>
             </div>
             <div className="cj-card cj-big"><small>Vendido en el turno</small><b>{fmt(r.totalVendido)}</b><i>{r.fiado > 0 ? `de los cuales ${fmt(r.fiado)} quedaron fiados` : `${r.nVentas} ventas`}</i></div>
@@ -94,15 +104,21 @@ export default function Caja() {
             </div>
           </div>
           <div>
-            <div className="cj-tabs"><button className={vista === 'hoy' ? 'on' : ''} onClick={() => setVista('hoy')}>Hoy</button><button className={vista === 'hist' ? 'on' : ''} onClick={() => setVista('hist')}>Historial de cierres</button><button className={vista === 'fac' ? 'on' : ''} onClick={() => setVista('fac')}>🔎 Facturas</button></div>
+            <div className="cj-tabs"><button className={vista === 'hoy' ? 'on' : ''} onClick={() => setVista('hoy')}>Turno</button><button className={vista === 'hist' ? 'on' : ''} onClick={() => setVista('hist')}>Historial de cierres</button><button className={vista === 'fac' ? 'on' : ''} onClick={() => setVista('fac')}>🔎 Facturas</button></div>
             {vista === 'fac' ? <FacturasBuscar /> : vista === 'hoy' ? (
-              <div className="cj-card"><div className="cj-sec">Movimientos de hoy</div>
+              <div className="cj-card"><div className="cj-sec">Movimientos del turno</div>
                 {movs.length === 0 && <div className="cj-vacio">Sin movimientos en este turno.</div>}
                 <div className="cj-lista">{movs.map((m) => (
                   <div className="cj-mv" key={m.id}>
                     <div><span className={m.tipo === 'ABONO' || m.tipo === 'DEVOLUCION' || m.tipo === 'DEVOLUCION_PERS' ? 'ver' : m.tipo === 'GASTO' || m.tipo === 'PRESTAMO' || m.tipo === 'PRESTAMO_PERS' ? 'rojo' : ''}>{m.tipo === 'GASTO' ? `Gasto · ${m.titulo}` : m.titulo}</span>
                       <small>{m.tipo === 'GASTO' || m.tipo === 'PRESTAMO' || m.tipo === 'DEVOLUCION' || m.tipo === 'PRESTAMO_PERS' || m.tipo === 'DEVOLUCION_PERS' ? `${nombreMetodo(m.detalle[0])} · ${m.detalle[1]}` : m.detalle.map(nombreMetodo).join(' + ')} · {hora(m.fecha)}</small></div>
                     <b className={m.tipo === 'GASTO' || m.tipo === 'PRESTAMO' || m.tipo === 'PRESTAMO_PERS' ? 'rojo' : ''}>{m.tipo === 'GASTO' || m.tipo === 'PREMIO' || m.tipo === 'PRESTAMO_PERS' ? '−' : m.tipo === 'ABONO' ? '+' : ''}{fmt(m.monto)}</b>
+                  </div>
+                ))}
+                {t.canceladas.map((x) => (
+                  <div className="cj-mv" key={x.id}>
+                    <div><span className="rojo">✕ Cancelada · {x.nombre}</span><small>{x.motivo}{x.vuelve === null ? '' : x.vuelve ? ' · volvió al inventario' : ' · consumido'} · {hora(x.fecha)}{x.autorizo ? ` · autorizó ${x.autorizo}` : ''}</small></div>
+                    <b className="tach">{fmt(x.valor)}</b>
                   </div>
                 ))}</div>
               </div>
@@ -111,7 +127,7 @@ export default function Caja() {
                 {t.cierres.length === 0 && <div className="cj-vacio">Aún no hay cierres.</div>}
                 <div className="cj-lista">{t.cierres.map((c) => (
                   <div className="cj-mv" key={c.Id}>
-                    <div>{dia(c.FechaCierre)} · {hora(c.FechaCierre)}<small>{c.UsuarioNombre || '—'} · {c.NVentas} ventas · {c.Descuadre === 0 ? 'Cuadró ✓' : `${c.Descuadre > 0 ? 'Sobrante' : 'Faltante'} ${fmt(Math.abs(c.Descuadre))}`}{c.Nota ? ` · ${c.Nota}` : ''}</small>
+                    <div>{fechaBonita(c._fecha)}<small>cerró {diaHora(c.FechaCierre)} · {c.UsuarioNombre || '—'} · {c.NVentas} ventas · {c.Descuadre === 0 ? 'Cuadró ✓' : `${c.Descuadre > 0 ? 'Sobrante' : 'Faltante'} ${fmt(Math.abs(c.Descuadre))}`}{c.Nota ? ` · ${c.Nota}` : ''}</small>
                       {t.notas.filter((n) => n.CierreId === c.Id).map((n) => <small className="cj-acl" key={n.Id}>📝 {n.Texto} — {n.UsuarioNombre}, {dia(n.FechaHora)}</small>)}</div>
                     <span className="cj-der"><b>{fmt(c.TotalGeneral)}</b><button className="cj-mini" title="Ver informe del cierre" onClick={() => setModal({ informe: c })}>Ver ⟶</button><button className="cj-mini" title="Anotar una aclaración (el cierre no se edita)" onClick={() => setModal({ aclarar: c })}>📝 Aclarar</button></span>
                   </div>
@@ -126,11 +142,13 @@ export default function Caja() {
       {modal === 'cierre' && <Cierre t={t} cerrar={() => setModal(null)} confirmar={async (contado, nota) => {
         try { await cerrarCaja({ usuario, contado, nota }); } catch (e) { decir(e.message); setModal(null); return; }
         const previo = t.vendido; await cargar(); setModal({ vendido: previo, cierre: true }); decir('Caja cerrada ✓');
+        // Respaldo automático al cerrar: hoy es la única copia fuera de este navegador
+        try { const copia = await exportarTodo(); descargar(copia, nombreArchivo()); await escribirMeta('respaldo.ultimo', copia.fecha); decir('Caja cerrada ✓ · respaldo descargado: guárdalo en Drive'); } catch { decir('Caja cerrada ✓ · el respaldo NO se descargó: hazlo en Configuración'); }
       }} />}
       {modal?.informe !== undefined && (() => {
         const c = modal.informe;
         const d = datosDe(c);
-        return <HojaCierre d={d} usuarioNombre={usuario?.Nombre} cerrar={() => setModal(null)} texto={textoCierre(d, new Date(c?.FechaCierre ?? Date.now()).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' }))} />;
+        return <HojaCierre d={d} usuarioNombre={usuario?.Nombre} cerrar={() => setModal(null)} texto={textoCierre(d, `Turno del ${new Date(d.fechaTurno ? mediodia(d.fechaTurno) : Date.now()).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })}`)} />;
       })()}
       {modal?.aclarar && <Aclarar cierre={modal.aclarar} cerrar={() => setModal(null)} guardar={async (texto, autorizo) => { await agregarAclaracion({ cierreId: modal.aclarar.Id, texto, usuario, autorizoId: autorizo.Id }); setModal(null); await cargar(); decir('Aclaración guardada ✓'); }} />}
       {modal === 'dia' && (() => {
@@ -186,13 +204,15 @@ function Cierre({ t, cerrar, confirmar }) {
   return (
     <div className="pn-velo" onClick={(e) => e.target === e.currentTarget && cerrar()}>
       <div className="pn-modal cj-mod" style={{ maxWidth: 560 }}>
-        <h3>🔒 Cerrar caja del día</h3>
+        <h3>🔒 Cerrar caja</h3>
+        <div className="cj-turno centro"><span>Vas a cerrar el turno del</span><b className="gr">{fechaBonita(t.fechaTurno)}</b><span>Abrió {diaHora(t.apertura)} · se cierra ahora, {diaHora(new Date().toISOString())}</span><span>Todo lo de este turno queda con esa fecha, aunque se haya vendido después de las 12.</span></div>
         <div className="cj-card chico">
           <div className="cj-mr"><span>Ventas del turno ({r.nVentas})</span><span className="y ver">{fmt(r.totalVendido)}</span></div>
           {METODOS_CAJA.filter((m) => r.porMetodo[m]).map((m) => <div className="cj-mr sub" key={m}><span>· {nombreMetodo(m)}</span><span>{fmt(r.porMetodo[m])}</span></div>)}
           {r.fiado > 0 && <div className="cj-mr sub"><span>· Fiado (por cobrar)</span><span className="na">{fmt(r.fiado)}</span></div>}
           {r.totalCobros > 0 && <div className="cj-mr"><span>Cobros de fiado</span><span className="y ver">+{fmt(r.totalCobros)}</span></div>}
           {r.totalGastos > 0 && <div className="cj-mr"><span>Gastos ({r.nGastos})</span><span className="y rojo">−{fmt(r.totalGastos)}</span></div>}
+          {t.canceladas.length > 0 && <div className="cj-mr"><span className="rojo">✕ Cuentas canceladas ({t.canceladas.length}), no suman</span><span className="z">{fmt(t.totalCanceladas)}</span></div>}
           <div className="cj-mr esp"><span>💵 Efectivo esperado en cajón</span><span className="y">{fmt(r.efectivoEsperado)}</span></div>
         </div>
         <label>💵 Efectivo contado (billetes y monedas)</label>
@@ -202,7 +222,7 @@ function Cierre({ t, cerrar, confirmar }) {
         <input value={nota} placeholder="Si hay faltante o sobrante, escribe por qué…" onChange={(e) => { setNota(e.target.value); setError(''); }} />
         <p className="cj-nota">Al confirmar, el turno se sella: ventas, gastos y diferencia ya no se pueden modificar. La diferencia queda registrada con tu nombre.</p>
         {error && <div className="pn-err">{error}</div>}
-        <div className="cj-acc"><button onClick={cerrar}>Cancelar</button><button className="g" onClick={ok}>🔒 Confirmar cierre</button></div>
+        <div className="cj-acc"><button onClick={cerrar}>Cancelar</button><button className="g" onClick={ok}>🔒 Sí, cerrar el turno</button></div>
       </div>
     </div>
   );
@@ -239,7 +259,7 @@ function Aclarar({ cierre, cerrar, guardar }) {
     <div className="pn-velo" onClick={(e) => e.target === e.currentTarget && cerrar()}>
       <div className="pn-modal cj-mod">
         <h3>📝 Aclaración al cierre</h3>
-        <p className="cj-nota" style={{ marginTop: 0 }}>Cierre del {dia(cierre.FechaCierre)} · {hora(cierre.FechaCierre)} · {fmt(cierre.TotalGeneral)}. Las cifras de un cierre sellado no se cambian; la aclaración queda al lado, con tu nombre y la fecha, y sale en el PDF.</p>
+        <p className="cj-nota" style={{ marginTop: 0 }}>Turno del {fechaBonita(cierre._fecha)} · {fmt(cierre.TotalGeneral)}. Las cifras de un cierre sellado no se cambian; la aclaración queda al lado, con tu nombre y la fecha, y sale en el PDF.</p>
         <label>Qué quieres aclarar</label>
         <textarea autoFocus rows={4} value={texto} placeholder="Ej.: el faltante era un cambio mal dado, ya se repuso." onChange={(e) => { setTexto(e.target.value); setError(''); }} />
         {error && <div className="pn-err">{error}</div>}

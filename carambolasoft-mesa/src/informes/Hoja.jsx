@@ -1,4 +1,5 @@
 // src/informes/Hoja.jsx — Hojas imprimibles (carta vertical, sin fondo). Imprimir → Guardar PDF; botón de WhatsApp con texto.
+import { fechaBonita } from '../cuenta/turno.js';
 import { createPortal } from 'react-dom';
 import { METODOS_CAJA } from '../cuenta/caja.js';
 import { fmt, nombreMetodo, enlaceWhatsApp } from './datos.js';
@@ -12,7 +13,7 @@ const fechaLarga = (d = new Date()) => d.toLocaleDateString('es-CO', { day: 'num
 const horaCorta = (iso) => (iso ? new Date(iso).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' }) : '');
 
 /** `archivo` = nombre base del PDF (se le agrega la fecha); sin él, Chrome propone el título de la pestaña. */
-export function Hoja({ cerrar, texto, telefono, ticket, archivo, children }) {
+export function Hoja({ cerrar, texto, telefono, ticket, archivo, children, fecha }) {
   // Tiquete: mientras esté abierto, la página de impresión es angosta (80 mm); al cerrar vuelve a carta.
   useEffect(() => {
     if (!ticket) return undefined;
@@ -25,7 +26,7 @@ export function Hoja({ cerrar, texto, telefono, ticket, archivo, children }) {
     <div className={`pn-velo inf-velo${ticket ? ' inf-velo-tk' : ''}`} onClick={(e) => e.target === e.currentTarget && cerrar()}>
       <div className={`inf-hoja${ticket ? ' inf-ticket' : ''}`}>
         <div className="inf-acc">
-          <button onClick={() => (archivo ? imprimirComo(nombrePdf(archivo, fechaLocalIso())) : window.print())}>🖨 Imprimir / Guardar PDF</button>
+          <button onClick={() => (archivo ? imprimirComo(nombrePdf(archivo, fecha ?? fechaLocalIso())) : window.print())}>🖨 Imprimir / Guardar PDF</button>
           {texto && <button onClick={() => window.open(enlaceWhatsApp(texto, telefono), '_blank', 'noopener')}>📲 WhatsApp</button>}
           <button onClick={cerrar}>Cerrar</button>
         </div>
@@ -40,14 +41,15 @@ export function Hoja({ cerrar, texto, telefono, ticket, archivo, children }) {
 export function HojaCierre({ d, usuarioNombre, cerrar, texto }) {
   const r = d.resumen, c = d.cierre, ahora = c?.FechaCierre ? new Date(c.FechaCierre) : new Date();
   return (
-    <Hoja cerrar={cerrar} texto={texto} archivo={d.sellado ? 'Cierre de caja' : 'Resumen del turno'}>
+    <Hoja cerrar={cerrar} texto={texto} archivo={d.sellado ? 'Cierre de caja' : 'Resumen del turno'} fecha={d.fechaTurno}>
       <div className="inf-cab">
         <div><h1>MERO PARCHE</h1><div className="sub">Licores &amp; Billar · Santa Cruz, Medellín</div></div>
         <div className="der"><b>{d.sellado ? `CIERRE DE CAJA${c.Numero ? ' #' + String(c.Numero).padStart(4, '0') : ''}` : 'RESUMEN DEL TURNO (sin cerrar)'}</b>
-          <div className="sub">{fechaLarga(ahora)} · {horaCorta(ahora.toISOString())}</div>
+          {d.fechaTurno && <div className="sub"><b>Turno del {fechaBonita(d.fechaTurno)}</b></div>}
+          <div className="sub">{d.sellado ? 'Cerrado ' : ''}{fechaLarga(ahora)} · {horaCorta(ahora.toISOString())}</div>
           <div className="sub">{d.sellado ? `Cerró: ${c.UsuarioNombre || '—'}` : `Generó: ${usuarioNombre || '—'}`}</div></div>
       </div>
-      <div className="inf-caja"><small>Total general del día</small><b>{fmt(r.totalVendido)}</b><span className="sub">{r.nVentas} transacciones{r.fiado ? ` · ${fmt(r.fiado)} quedaron fiadas` : ''}</span></div>
+      <div className="inf-caja"><small>Total general del turno</small><b>{fmt(r.totalVendido)}</b><span className="sub">{r.nVentas} transacciones{r.fiado ? ` · ${fmt(r.fiado)} quedaron fiadas` : ''}</span></div>
       <h2>RESUMEN POR MÉTODO DE PAGO</h2>
       <div className="inf-met">
         {[...METODOS_CAJA, 'FIADO'].filter((m) => r.porMetodo[m]).map((m) => <div key={m}><span>{nombreMetodo(m)}</span><b>{fmt(r.porMetodo[m])}</b></div>)}
@@ -74,6 +76,10 @@ export function HojaCierre({ d, usuarioNombre, cerrar, texto }) {
       {d.gastos.length > 0 && <>
         <h2>GASTOS ({d.gastos.length})</h2>
         <table><tbody>{d.gastos.map((g) => <tr key={g.Id}><td>{g.Concepto}</td><td>{g.Categoria}</td><td>{nombreMetodo(g.MetodoPago)}</td><td className="r">−{fmt(g.Monto)}</td></tr>)}</tbody></table>
+      </>}
+      {d.canceladas?.length > 0 && <>
+        <h2>CUENTAS CANCELADAS SIN COBRAR ({d.canceladas.length}) · NO SUMAN</h2>
+        <table><tbody>{d.canceladas.map((x) => <tr key={x.id}><td>{x.nombre}</td><td>{x.motivo}{x.vuelve === false ? ' · consumido' : ''}</td><td>{x.autorizo ? `Autorizó ${x.autorizo}` : ''}</td><td className="r">{fmt(x.valor)}</td></tr>)}</tbody></table>
       </>}
       <h2>DETALLE POR MESA / VENTA</h2>
       {d.detalle.length === 0 && <div className="sub">Sin ventas en este turno.</div>}

@@ -3,7 +3,8 @@
 import { norm } from './catalogo.js';
 
 const hoyIso = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-export const OMITIR_NOMBRE = (p) => !!(p.oculto || p.tiempo);
+// La «Garita» del POS tampoco entra: aquí ya existe «Garita (persona/hora)» con su propio precio en Configuración.
+export const OMITIR_NOMBRE = (p) => !!(p.oculto || p.tiempo || norm(p.n ?? '').trim() === 'garita');
 
 /** "11:26 p. m." / "9:05 a. m." / "21:05" → "HH:MM:00" (24 h). */
 export function hora24(txt) {
@@ -19,7 +20,7 @@ const fechaIso = (v, hFallback) => { const f = v.fecha || hFallback || hoyIso();
 export function infoFiado(v) {
   let orig = v.totalOrig;
   if (orig == null) { const is = (v.items ?? []).reduce((t, i) => t + (i.pr ?? 0) * (i.q ?? 0), 0); orig = is > (v.total ?? 0) + 1 ? Math.round(is) : v.total; }
-  const saldo = v.total ?? 0;
+  orig = Math.round(orig); const saldo = Math.round(v.total ?? 0);   // el POS cobra el tiempo por minuto y deja centavos
   return { orig: Math.max(orig, saldo), saldo, abon: Math.max(0, orig - saldo) };
 }
 
@@ -31,21 +32,41 @@ export function validarBackup(b) {
   return '';
 }
 
+/** ¿Dos nombres pueden ser el mismo producto con la ortografía corregida? («Agardiente azul» ↔ «Aguardiente Azul Media») */
+export function nombresParecidos(a, b) {
+  const pal = (t) => norm(t).split(/[^a-z0-9ñ]+/).filter((x) => x.length > 2);
+  const A = pal(a), B = pal(b);
+  const dist = (x, y) => { let f = [...Array(y.length + 1).keys()]; for (let i = 1; i <= x.length; i++) { const g = [i]; for (let j = 1; j <= y.length; j++) g[j] = Math.min(f[j] + 1, g[j - 1] + 1, f[j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1)); f = g; } return f[y.length]; };
+  return A.some((x) => B.some((y) => dist(x, y) <= (Math.min(x.length, y.length) >= 5 ? 2 : 0)));
+}
+
+/** Saldo que el POS dice hoy de una venta fiada: 0 si ya se pagó o se anuló. */
+const saldoPos = (v) => (v.pagado || v.anulado ? 0 : Math.round(v.total ?? 0));
+
 /**
  * Plan de importación. `existentes` = { productos, clientes, facturas } de CarambolaSoft.
- * Productos y clientes se comparan por nombre (sin tildes ni mayúsculas); los fiados por OrigenPosId (no se duplican al reimportar).
+ * Productos: por nombre y, si se corrigió aquí, por el código del POS (se respeta el nombre corregido). Clientes: por nombre.
+ * Fiados: por OrigenPosId. No se duplican al reimportar; los que en el POS ya se pagaron o abonaron BAJAN su saldo aquí
+ * (`fiadosBajan`), salvo que ya se les haya recibido un abono en CarambolaSoft (`conflictos`: los revisa una persona).
  */
-export function planImportacion(b, { productos = [], clientes = [], facturas = [], ignorados = [] } = {}, hoy = hoyIso()) {
+export function planImportacion(b, { productos = [], clientes = [], facturas = [], abonos = [], cuentas = [], ignorados = [] } = {}, hoy = hoyIso()) {
   const prodPorNombre = new Map(productos.map((p) => [norm(p.Nombre).trim(), p]));
-  const omitidos = [], prods = [];
+  const omitidos = [], prods = [], renombrados = [], mismoCodigo = [];
+  const conNombre = new Set(b.productos.map((p) => prodPorNombre.get(norm(p?.n ?? '').trim())?.Id).filter(Boolean));
+  const prodPorCodigo = new Map(productos.filter((p) => p.Codigo && !conNombre.has(p.Id)).map((p) => [p.Codigo, p]));
   for (const p of b.productos) {
     if (!p?.n || OMITIR_NOMBRE(p)) { if (p?.n) omitidos.push(p.n); continue; }
     const promoVigente = p.promo && p.promo.fin >= hoy;
-    const ex = prodPorNombre.get(norm(p.n).trim()) ?? null;
+    let ex = prodPorNombre.get(norm(p.n).trim()) ?? null;
+    if (!ex && prodPorCodigo.has(p.id)) {
+      const c = prodPorCodigo.get(p.id);
+      if (nombresParecidos(p.n, c.Nombre)) { ex = c; renombrados.push({ pos: p.n.trim(), aqui: c.Nombre }); }
+      else mismoCodigo.push({ codigo: p.id, pos: p.n.trim(), aqui: c.Nombre });
+    }
     prods.push({
       pos: p.id, existenteId: ex?.Id ?? null, catNombre: p.cat, fracOrigenPos: p.frac?.origen ?? null,
       datos: {
-        Nombre: p.n.trim(), PrecioVenta: p.p ?? 0, CostoCompra: p.c ?? 0, StockActual: p.s ?? 0, StockMinimo: p.sm ?? 0,
+        Nombre: ex?.Nombre ?? p.n.trim(), PrecioVenta: p.p ?? 0, CostoCompra: p.c ?? 0, StockActual: p.s ?? 0, StockMinimo: p.sm ?? 0,
         Favorito: !!p.fav, ControlaStock: !sinLimite(p), Activo: true, Codigo: p.id,
         Promo: promoVigente ? { Precio: p.promo.p, Ini: p.promo.ini, Fin: p.promo.fin, HoraIni: p.promo.horaIni ?? null, HoraFin: p.promo.horaFin ?? null } : null,
         ...(p.frac ? { Fraccion: { OrigenId: null, Rinde: p.frac.rinde } } : {}),
@@ -80,15 +101,28 @@ export function planImportacion(b, { productos = [], clientes = [], facturas = [
     fiados.push({ posId: v.id, clientePos: cl.pos, nombreCuenta: v.cuenta || cl.datos.Nombre, numero: v.factura ?? null, fechaHora: fechaIso(v, f), mesa: v.mesa ?? '', ...i,
       items: (v.items ?? []).filter((x) => x.n && !String(x.n).startsWith('Fiado pendiente')).map((x) => ({ nombre: x.n, cant: x.q ?? 1, precio: x.pr ?? 0 })) });
   }
+  // Fiados que ya estaban aquí: ¿qué dice hoy el POS?
+  const porPos = new Map(todas.map(({ v }) => [v.id, v]));
+  const nombreCuenta = new Map(cuentas.map((c) => [c.Id, c.NombreLibre]));
+  const fiadosBajan = [], conflictos = [];
+  for (const f of facturas) {
+    const v = f.OrigenPosId ? porPos.get(f.OrigenPosId) : null;
+    if (!v || f.Castigado) continue;
+    const aqui = f.TotalPendienteFiado ?? 0, pos = saldoPos(v);
+    if (Math.abs(aqui - pos) < 1) continue;   // solo centavos
+    const fila = { facturaId: f.Id, numero: f.Numero ?? '', nombre: nombreCuenta.get(f.CuentaId) ?? v.cuenta ?? '', aqui, pos, anulado: !!v.anulado };
+    if (abonos.some((a) => a.FacturaId === f.Id && !a.Migrado) || pos > aqui) conflictos.push(fila); else fiadosBajan.push(fila);
+  }
   const ultimoNumero = Math.max(0, ...b.historial?.flatMap?.((h) => (h.ventas ?? []).map((v) => Number(String(v.factura ?? '').replace(/\D/g, '')) || 0)) ?? [0], ...(b.ventas ?? []).map((v) => Number(String(v.factura ?? '').replace(/\D/g, '')) || 0), (b.nextFactura ?? 1) - 1);
 
   const clientesConFiado = new Set(fiados.map((x) => x.clientePos));
   return {
-    productos: prods, omitidos, clientes: cli, fiados, ultimoNumero,
+    productos: prods, omitidos, clientes: cli, fiados, fiadosBajan, conflictos, renombrados, mismoCodigo, ultimoNumero,
     resumen: {
       productos: prods.length, productosNuevos: prods.filter((p) => !p.existenteId).length, productosActualizan: prods.filter((p) => p.existenteId).length, omitidos: omitidos.length,
       clientes: cli.length, clientesUnidos: unidos.length, unidos,
-      fiados: fiados.length, fiadoTotal: fiados.reduce((t, x) => t + x.saldo, 0), fiadoClientes: clientesConFiado.size, fiadosYaImportados: 0, sinCliente,
+      fiados: fiados.length, fiadoTotal: fiados.reduce((t, x) => t + x.saldo, 0), fiadoClientes: clientesConFiado.size, sinCliente, nombresNuevos: prods.filter((p) => !p.existenteId).map((p) => p.datos.Nombre), clientesNuevos: cli.filter((c) => !c.existenteId).length,
+      baja: fiadosBajan.reduce((t, x) => t + x.aqui - x.pos, 0),
     },
   };
 }
