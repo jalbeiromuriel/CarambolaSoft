@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint",
-    "test": "node --test test/logica.test.js test/cuenta.test.js test/carambolas.test.js test/traspaso.test.js test/mesas.test.js test/respaldo.test.js test/pierdePaga.test.js test/turno.test.js test/cancelar.test.js test/importar.test.js test/arranque.test.js",
+    "test": "node --test test/logica.test.js test/cuenta.test.js test/carambolas.test.js test/traspaso.test.js test/mesas.test.js test/respaldo.test.js test/pierdePaga.test.js test/turno.test.js test/cancelar.test.js test/importar.test.js test/arranque.test.js test/buscar.test.js",
     "preview": "vite preview",
     "abrir": "node arranque/abrir.mjs"
   },

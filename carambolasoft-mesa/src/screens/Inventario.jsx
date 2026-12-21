@@ -1,13 +1,14 @@
 // src/screens/Inventario.jsx — Inventario (solo Admin): productos, reabastecer, márgenes, simulador de precio y promociones.
 import ImportarPos from './ImportarPos.jsx';
 import { createPortal } from 'react-dom';
-import { useState, useEffect, useCallback, useMemo, Fragment } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef, Fragment } from 'react';
 import Encabezado from '../components/Encabezado.jsx';
 import { categoriaDe, norm, deCategoria, EMOJIS_CAT, COLORES_CAT, CONSUMOS } from '../cuenta/catalogo.js';
 import { asegurarCategorias, guardarCategoria, desactivarCategoria } from '../cuenta/categoriasDb.js';
 import * as inv from '../cuenta/inventario.js';
 import { getAll, put, leerMeta, escribirMeta } from '../db/repository.js';
 import { abrirEnvaseDb, registrarCompra, anotarCambioPrecio, leerCambiosPrecio } from '../cuenta/inventarioDb.js';
+import BuscarProducto from '../components/BuscarProducto.jsx';
 import { useSesion } from '../components/Sesion.jsx';
 import { CambiosPrecioModal } from '../components/CambiosPrecio.jsx';
 import { previsualizar, subirInventario } from '../db/subirInventario.js';
@@ -229,6 +230,8 @@ function Reabastecer({ productos, objetivo, cerrar, listo }) {
   const [costo, setCosto] = useState(0);
   const [alerta, setAlerta] = useState(null);
   const [porCaja, setPorCaja] = useState(false);   // solo si el producto tiene presentación de compra
+  const cantRef = useRef(null);
+  const comprables = productos.filter((x) => x.Activo !== false && x.ControlaStock !== false && !inv.esFraccionado(x));   // copas y sueltos entran por su envase
   const p = productos.find((x) => x.Id === id);
   const pres = p ? inv.presentacionDe(p) : null;
   const modoCaja = !!pres && porCaja;
@@ -252,12 +255,11 @@ function Reabastecer({ productos, objetivo, cerrar, listo }) {
   return (
     <Modal titulo="📦 Reabastecer" cerrar={cerrar}>
       <label>Producto</label>
-      <select value={id} onChange={(e) => { setId(e.target.value); setPorCaja(false); setCant(0); const x = productos.find((y) => y.Id === e.target.value); setCosto(x?.CostoCompra ?? 0); }}>
-        <option value="">— Elige —</option>{[...productos].filter((x) => !inv.esFraccionado(x)).sort((a, b) => a.Nombre.localeCompare(b.Nombre, 'es')).map((x) => <option key={x.Id} value={x.Id}>{x.Nombre} · stock {x.StockActual ?? 0}</option>)}
-      </select>
+      <BuscarProducto productos={comprables} elegido={p} detalle={(x) => `hay ${x.StockActual ?? 0}`}
+        elegir={(x) => { setId(x?.Id ?? ''); setPorCaja(false); setCant(0); setCosto(x?.CostoCompra ?? 0); if (x) setTimeout(() => cantRef.current?.focus(), 0); }} />
       {pres && <div className="iv-modo"><button className={!porCaja ? 'on' : ''} onClick={() => cambiarModo(false)}>Por unidad</button><button className={porCaja ? 'on' : ''} onClick={() => cambiarModo(true)}>Por {pres.nombre.toLowerCase()} de {pres.unidades}</button></div>}
       <label>{modoCaja ? `${pres.nombre}s que llegan` : 'Cantidad que llega'}</label>
-      <input className="iv-in" inputMode="numeric" placeholder="0" value={cant || ''} onChange={(e) => setCant(num(e.target.value))} />
+      <input ref={cantRef} className="iv-in" inputMode="numeric" placeholder="0" value={cant || ''} onChange={(e) => setCant(num(e.target.value))} />
       <label>{modoCaja ? `Costo de compra por ${pres.nombre.toLowerCase()}` : 'Costo de compra por unidad'}</label>
       <input className="iv-hi" inputMode="numeric" placeholder="✎ Escribe el costo" value={costo ? '$' + costo.toLocaleString('es-CO') : ''} onChange={(e) => setCosto(num(e.target.value))} />
       {modoCaja && cant > 0 && costo > 0 && <div className="iv-hint">= {uds} unidades · {fmt(costoU)} c/u</div>}
