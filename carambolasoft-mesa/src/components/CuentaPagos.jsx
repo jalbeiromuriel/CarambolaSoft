@@ -8,6 +8,8 @@ import './CuentaPagos.css';
 
 const ORN = <svg viewBox="0 0 60 60" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"><path d="M3 57V22C3 11 11 3 22 3h35" /><path d="M10 57V26c0-9 7-16 16-16h31" opacity=".6" /><path d="M16 30c0-8 6-14 14-14M22 36c0-6 4-10 10-10" opacity=".7" /><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none" /></svg>;
 
+const TITULO = { BANCOLOMBIA: 'Número de cuenta', BANCO: 'Número de cuenta', BREB: 'Llave Bre-B', NEQUI: 'Nequi', DAVIPLATA: 'Daviplata' };
+
 export default function CuentaPagos({ admin, cerrar }) {
   const [lista, setLista] = useState(null);
   const [vista, setVista] = useState('tarjeta'); // 'tarjeta' | 'admin' | 'form'
@@ -44,18 +46,18 @@ export default function CuentaPagos({ admin, cerrar }) {
             {activas.length ? (
               <div className={varias ? 'cp-todas' : ''}>{activas.map((c) => (
                 <div key={c.Id} className="cp-una">
-                <div className="tcard">
+                <div className={`tcard ${c.tipo.toLowerCase()}`}>
                   <span className="tc-o tl">{ORN}</span><span className="tc-o tr">{ORN}</span><span className="tc-o bl">{ORN}</span><span className="tc-o br">{ORN}</span>
-                  <div className="tc-top"><span className="tc-chip" /><span className="tc-title">Cuenta para pagos</span><span className="tc-logo">Mero Parche</span></div>
+                  <div className="tc-top"><span className="tc-chip" /><span className="tc-title">{TITULO[c.tipo] ?? 'Cuenta para pagos'}</span><span className="tc-logo">Mero Parche</span></div>
                   {c.qr && <img className="tc-qr" src={c.qr} alt="QR de pago" />}
                   <div className="tc-body">
-                    <div className="tc-l1">{c.banco}</div>
+                    <div className="tc-l1">{c.tipo === 'BREB' && c.banco === 'Bre-B · Llave' ? 'Desde cualquier banco' : c.banco}</div>
                     <div className="tc-num" style={formatearNumero(c.tipo, c.numero).length > 14 ? { fontSize: "clamp(18px,4.4vw,30px)" } : undefined}>{formatearNumero(c.tipo, c.numero)}</div>
                     <div className="tc-l2">{c.titular}</div>
                   </div>
                   <div className="tc-foot"><span>✦</span><span>{pieDe(c.tipo)}</span><span>✦</span></div>
                 </div>
-                  <button className="cp-copiar" onClick={() => copiar(c)}>{copiado === c.Id ? '✓ Copiado' : c.tipo === 'BREB' ? '📋 Copiar llave' : '📋 Copiar número'}</button>
+                  <button className={`cp-copiar ${c.tipo.toLowerCase()}`} onClick={() => copiar(c)}>{copiado === c.Id ? '✓ Copiado' : c.tipo === 'BREB' ? '📋 Copiar llave' : '📋 Copiar número'}</button>
                 </div>))}
               </div>
             ) : <div className="pn-vacio">Aún no hay cuentas de pago. Un Admin debe agregarlas.</div>}
