@@ -1,4 +1,4 @@
-// src/components/CuentaPagos.jsx — Cuentas para recibir pagos: tarjeta para mostrar al cliente (una a la vez) y administración (solo Admin).
+// src/components/CuentaPagos.jsx — Cuentas para recibir pagos: tarjetas para mostrar al cliente (todas a la vista: él elige con cuál paga) y administración (solo Admin).
 // Los datos viven en META 'negocio.cuentasPago' (solo este equipo); nunca van en el código.
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
@@ -12,16 +12,16 @@ export default function CuentaPagos({ admin, cerrar }) {
   const [lista, setLista] = useState(null);
   const [vista, setVista] = useState('tarjeta'); // 'tarjeta' | 'admin' | 'form'
   const [wa, setWa] = useState('');
-  const [i, setI] = useState(0); const [form, setForm] = useState(null); const [error, setError] = useState(''); const [copiado, setCopiado] = useState(false);
+  const [form, setForm] = useState(null); const [error, setError] = useState(''); const [copiado, setCopiado] = useState(null);
 
   useEffect(() => { leerCuentasPago().then((l) => { setLista(l); if (!cuentasActivas(l).length && admin) setVista('admin'); }); }, [admin]);
   useEffect(() => { leerWhatsappPatrona().then(setWa); }, []);
   if (!lista) return null;
 
   const activas = cuentasActivas(lista);
-  const actual = activas[Math.min(i, activas.length - 1)];
+  const varias = activas.length > 1;
   const guardar = async (nueva) => { const l = conPrincipal(nueva); setLista(l); await guardarCuentasPago(l); };
-  const copiar = () => { navigator.clipboard?.writeText(numeroParaCopiar(actual.numero)).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 1600); }); };
+  const copiar = (c) => { navigator.clipboard?.writeText(numeroParaCopiar(c.numero)).then(() => { setCopiado(c.Id); setTimeout(() => setCopiado(null), 1600); }); };
 
   async function guardarForm() {
     const e = validarCuenta(form); if (e) { setError(e); return; }
@@ -37,36 +37,30 @@ export default function CuentaPagos({ admin, cerrar }) {
 
   return createPortal(
     <div className="pn-velo" onClick={(e) => e.target === e.currentTarget && cerrar()}>
-      <div className={`pn-modal cp-mod${vista === 'tarjeta' ? ' cp-gran' : ''}`}>
+      <div className={`pn-modal cp-mod${vista === 'tarjeta' ? (varias ? ' cp-varias' : ' cp-gran') : ''}`}>
         {vista === 'tarjeta' && (
           <>
-            <h3>💳 Para el cliente</h3>
-            {actual ? (
-              <>
+            <h3>{varias ? '💳 Elige con cuál pagas' : '💳 Para el cliente'}</h3>
+            {activas.length ? (
+              <div className={varias ? 'cp-todas' : ''}>{activas.map((c) => (
+                <div key={c.Id} className="cp-una">
                 <div className="tcard">
                   <span className="tc-o tl">{ORN}</span><span className="tc-o tr">{ORN}</span><span className="tc-o bl">{ORN}</span><span className="tc-o br">{ORN}</span>
                   <div className="tc-top"><span className="tc-chip" /><span className="tc-title">Cuenta para pagos</span><span className="tc-logo">Mero Parche</span></div>
-                  {actual.qr && <img className="tc-qr" src={actual.qr} alt="QR de pago" />}
+                  {c.qr && <img className="tc-qr" src={c.qr} alt="QR de pago" />}
                   <div className="tc-body">
-                    <div className="tc-l1">{actual.banco}</div>
-                    <div className="tc-num" style={formatearNumero(actual.tipo, actual.numero).length > 14 ? { fontSize: "clamp(18px,4.4vw,30px)" } : undefined}>{formatearNumero(actual.tipo, actual.numero)}</div>
-                    <div className="tc-l2">{actual.titular}</div>
+                    <div className="tc-l1">{c.banco}</div>
+                    <div className="tc-num" style={formatearNumero(c.tipo, c.numero).length > 14 ? { fontSize: "clamp(18px,4.4vw,30px)" } : undefined}>{formatearNumero(c.tipo, c.numero)}</div>
+                    <div className="tc-l2">{c.titular}</div>
                   </div>
-                  <div className="tc-foot"><span>✦</span><span>{pieDe(actual.tipo)}</span><span>✦</span></div>
+                  <div className="tc-foot"><span>✦</span><span>{pieDe(c.tipo)}</span><span>✦</span></div>
                 </div>
-                {activas.length > 1 && (
-                  <div className="cp-nav">
-                    <button onClick={() => setI((i + activas.length - 1) % activas.length)} aria-label="Anterior">‹</button>
-                    {activas.map((c, k) => <span key={c.Id} className={`cp-dot${k === i ? ' on' : ''}`} onClick={() => setI(k)} />)}
-                    <button onClick={() => setI((i + 1) % activas.length)} aria-label="Siguiente">›</button>
-                  </div>
-                )}
-                <div className="cp-cont">{i + 1} de {activas.length}{actual.principal ? ' · ⭐ Principal' : ''}</div>
-              </>
+                  <button className="cp-copiar" onClick={() => copiar(c)}>{copiado === c.Id ? '✓ Copiado' : c.tipo === 'BREB' ? '📋 Copiar llave' : '📋 Copiar número'}</button>
+                </div>))}
+              </div>
             ) : <div className="pn-vacio">Aún no hay cuentas de pago. Un Admin debe agregarlas.</div>}
             <div className="pn-acc"><button className="no" onClick={cerrar}>CERRAR</button>
-              {admin && <button className="no" onClick={() => setVista('admin')}>⚙ ADMINISTRAR</button>}
-              {actual && <button className="si" onClick={copiar}>{copiado ? '✓ COPIADO' : '📋 COPIAR NÚMERO'}</button>}</div>
+              {admin && <button className="no" onClick={() => setVista('admin')}>⚙ ADMINISTRAR</button>}</div>
           </>
         )}
 
