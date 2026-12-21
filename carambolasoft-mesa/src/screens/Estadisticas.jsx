@@ -9,7 +9,7 @@ import './Estadisticas.css';
 const fmt = (n) => (n < 0 ? '−' : '') + '$' + Math.abs(Math.round(n ?? 0)).toLocaleString('es-CO');
 const pct = (n) => `${Math.round(n)} %`;
 const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'], DIA_L = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
-const METODO = { EFECTIVO: 'Efectivo', NEQUI: 'Nequi', DAVIPLATA: 'Daviplata', TARJETA: 'Bancolombia', TRANSFERENCIA: 'Transferencia' };
+const METODO = { EFECTIVO: 'Efectivo', NEQUI: 'Nequi', DAVIPLATA: 'Daviplata', TARJETA: 'Bancolombia', TRANSFERENCIA: 'Llave Bre-B' };
 
 function Var({ v, malo }) {
   if (v == null) return <span className="es-mut">sin periodo anterior</span>;

@@ -5,7 +5,7 @@ export const METODOS = [
   { v: 'NEQUI', t: '🟣 Nequi' },
   { v: 'DAVIPLATA', t: '🔴 Daviplata' },
   { v: 'TARJETA', t: '🟡 Bancolombia' },
-  { v: 'TRANSFERENCIA', t: '🔁 Transferencia' },
+  { v: 'TRANSFERENCIA', t: '🔑 Llave Bre-B' },
   { v: 'FIADO', t: '📒 Fiado' },
 ];
 
