@@ -25,10 +25,23 @@ export function prender() {
   const log = openSync(join(dir, 'servidor.log'), 'a');
   spawn(process.execPath, [join(RAIZ, 'arranque', 'servidor.mjs')], { cwd: RAIZ, detached: true, windowsHide: true, stdio: ['ignore', log, log] }).unref();
 }
+/** Ruta de chrome.exe dentro de la respuesta de `reg query` («(Predeterminado)    REG_SZ    C:\...\chrome.exe»). */
+export const rutaDelRegistro = (txt) => /REG_(?:EXPAND_)?SZ\s+"?(.+?chrome\.exe)"?\s*$/im.exec(txt ?? '')?.[1] ?? null;
+/** Chrome puede estar en otra carpeta u otro disco: 1) carpetas normales, 2) registro de Windows, 3) el Chrome que ya está abierto. */
+export function buscarChrome({ env = process.env, existe = existsSync, correr = (c, a) => spawnSync(c, a, { encoding: 'utf8', windowsHide: true, timeout: 8000 }).stdout } = {}) {
+  const normales = [env.ProgramFiles, env.ProgramW6432, env['ProgramFiles(x86)'], env.LOCALAPPDATA].filter(Boolean).map((d) => join(d, 'Google', 'Chrome', 'Application', 'chrome.exe'));
+  const n = normales.find((r) => existe(r)); if (n) return n;
+  for (const h of ['HKCU', 'HKLM']) for (const w of ['', 'WOW6432Node\\']) {
+    const r = rutaDelRegistro(correr('reg', ['query', `${h}\\SOFTWARE\\${w}Microsoft\\Windows\\CurrentVersion\\App Paths\\chrome.exe`, '/ve']));
+    if (r && existe(r)) return r;
+  }
+  const abierto = (correr('powershell', ['-NoProfile', '-Command', '(Get-Process chrome -ErrorAction SilentlyContinue | Where-Object Path | Select-Object -First 1).Path']) ?? '').trim();
+  return abierto && existe(abierto) ? abierto : null;
+}
 function abrirNavegador() {
   if (process.platform !== 'win32') { console.log(URL_APP); return; }
-  const chrome = [process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.LOCALAPPDATA].filter(Boolean).map((d) => join(d, 'Google', 'Chrome', 'Application', 'chrome.exe')).find(existsSync);
-  if (!chrome) { console.error('No encuentro Google Chrome. Los datos estan en Chrome: instalalo y vuelve a abrir.'); process.exitCode = 1; return; }
+  const chrome = buscarChrome();
+  if (!chrome) { console.error(`La app YA esta prendida, pero no encontre Chrome.\nAbre el Chrome de siempre y escribe: localhost:${PUERTO}`); process.exitCode = 1; return; }
   spawn(chrome, [URL_APP], { detached: true, stdio: 'ignore' }).unref();   // mismo Chrome y mismo perfil de siempre: ahí están los datos
 }
 
