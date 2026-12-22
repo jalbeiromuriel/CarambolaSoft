@@ -1,6 +1,7 @@
 // src/cuenta/cobro.js — Reglas del cobro (funciones puras). Devuelve { error } o el plan para facturar.
 // Bancolombia se guarda como TARJETA (el valor del enum no cambia; solo la etiqueta).
-export const METODOS = [
+// Todos los métodos (para leer facturas viejas). TARJETA/Bancolombia ya no se cobra: desde el 2026-12-21 solo llave Bre-B.
+export const METODOS_TODOS = [
   { v: 'EFECTIVO', t: '💵 Efectivo' },
   { v: 'NEQUI', t: '🟣 Nequi' },
   { v: 'DAVIPLATA', t: '🔴 Daviplata' },
@@ -8,6 +9,7 @@ export const METODOS = [
   { v: 'TRANSFERENCIA', t: '🔑 Llave Bre-B' },
   { v: 'FIADO', t: '📒 Fiado' },
 ];
+export const METODOS = METODOS_TODOS.filter((m) => m.v !== 'TARJETA');
 
 export function planCobro({ total, mixto, metodo, metodo1, metodo2, monto1 = 0, pago = 0, tieneCliente }) {
   const met1 = mixto ? metodo1 : metodo;

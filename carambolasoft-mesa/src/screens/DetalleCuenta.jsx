@@ -9,7 +9,7 @@ import { precioVigente, disponible } from '../cuenta/inventario.js';
 import { descontarStock, devolverStock } from '../cuenta/inventarioDb.js';
 import { categoriaDe, categoriasVisibles, filtrar, masVendidos, loDeSiempre, resumenPorCategoria, colorTiempo } from '../cuenta/catalogo.js';
 import { msJugados, msChicoActual, estaCorriendo, iniciarChico, terminarChico, repartirChico, tarifaDe, tiemposMesa, duracionMin, hms } from '../cuenta/tiempo.js';
-import { METODOS, planCobro } from '../cuenta/cobro.js';
+import { METODOS, METODOS_TODOS, planCobro } from '../cuenta/cobro.js';
 import { grupoDe } from '../cuenta/grupos.js';
 import { estadoReloj, marcadaPorDefecto, mmss, PRODUCTO_LIBRE_ID } from '../cuenta/garita.js';
 import { agregarPersona, cobrarAviso, cerrarReloj } from '../cuenta/garitaDb.js';
@@ -462,7 +462,7 @@ export default function DetalleCuenta({ cuentaId, volver }) {
   }
   const devuelta = cobro && !cobro.mixto && cobro.metodo === 'EFECTIVO' && cobro.pago >= totalC ? cobro.pago - totalC : null;
   const soloDigitos = (v) => Number(String(v).replace(/\D/g, '')) || 0;
-  const nombreDe = (v) => METODOS.find((m) => m.v === v)?.t;
+  const nombreDe = (v) => METODOS_TODOS.find((m) => m.v === v)?.t;
   const ordenados = [...entregados].sort((a, b) => (b.FechaHora ?? '').localeCompare(a.FechaHora ?? ''));
   const dueno = grupo[0]?.NombreLibre ?? cuenta.NombreLibre; // la mesa lleva el nombre de su primera cuenta
   const titulo = esGarita ? `⏱ Garita · ${dueno}` : esBillar ? `Billar · ${dueno}` : `${dueno} · Licores`;
