@@ -20,7 +20,7 @@
   background-image:var(--chip),linear-gradient(90deg,transparent 48%,rgba(0,0,0,.3) 49% 51%,transparent 52%)}
 .tc-title{white-space:nowrap;font-family:inherit;text-transform:uppercase;font-size:13px;letter-spacing:3px;color:var(--t);font-weight:700;text-shadow:0 1px 0 #000}
 .tc-logo{white-space:nowrap;margin-left:auto;font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--s)}
-.tc-qr{position:relative;width:150px;height:150px;object-fit:contain;background:#fff;padding:7px;border-radius:10px;border:2px solid var(--m);margin:4px auto 8px;display:block}
+.tc-qr{position:relative;width:min(380px,92%);height:auto;aspect-ratio:1;object-fit:contain;background:#fff;padding:10px;border-radius:14px;border:2px solid var(--m);margin:6px auto 10px;display:block}
 .tc-body{position:relative;padding:8px 8px 2px}
 .tc-l1{font-family:inherit;font-size:16px;letter-spacing:1px;color:var(--l);margin:2px 0}
 .tc-l2{font-family:inherit;font-size:18px;font-weight:600;letter-spacing:.5px;color:var(--n);margin:6px 0 2px}
