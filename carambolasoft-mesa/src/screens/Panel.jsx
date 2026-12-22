@@ -195,18 +195,18 @@ export default function Panel({ irACuenta, irAContador }) {
           </button>
         </div>
 
+        <div className="pn-sec">Mesas de licores<span className="pn-nota">· solo licores y snacks</span><i /></div>
+        <div className="pn-cuentas">
+          {licores.length === 0 && <div className="pn-vacio">No hay mesas de licores abiertas.</div>}
+          {licores.map(tarjeta)}
+        </div>
+
         <div className="pn-sec ver">Billar y garita en juego<span className="pn-nota">· aparecen al abrir, desaparecen al cobrar</span><i />
           {irAContador && <button className="pn-chipbtn" onClick={irAContador}>🎱 CONTADOR DEL BILLAR</button>}
         </div>
         <div className="pn-cuentas">
           {enJuego.length === 0 && <div className="pn-vacio">Nada en juego.</div>}
           {enJuego.map(tarjeta)}
-        </div>
-
-        <div className="pn-sec">Mesas de licores<span className="pn-nota">· solo licores y snacks</span><i /></div>
-        <div className="pn-cuentas">
-          {licores.length === 0 && <div className="pn-vacio">No hay mesas de licores abiertas.</div>}
-          {licores.map(tarjeta)}
         </div>
       </div>
 
