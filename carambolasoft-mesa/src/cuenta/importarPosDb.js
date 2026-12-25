@@ -4,8 +4,8 @@ import { norm } from './catalogo.js';
 import { asegurarCategorias } from './categoriasDb.js';
 
 export async function datosExistentes() {
-  const [productos, clientes, facturas, ignorados] = await Promise.all([getAll('PRODUCTOS'), getAll('CLIENTES'), getAll('FACTURAS'), leerMeta('importar.ignorados')]);
-  return { productos, clientes, facturas, ignorados: ignorados ?? [] };
+  const [productos, clientes, facturas, abonos, cuentas, ignorados] = await Promise.all([getAll('PRODUCTOS'), getAll('CLIENTES'), getAll('FACTURAS'), getAll('ABONOS_FIADO'), getAll('CUENTAS'), leerMeta('importar.ignorados')]);
+  return { productos, clientes, facturas, abonos, cuentas, ignorados: ignorados ?? [] };
 }
 
 export async function aplicarImportacion(plan) {
@@ -22,8 +22,13 @@ export async function aplicarImportacion(plan) {
     const { Fraccion, Codigo, ...base } = it.datos;
     const cod = previo?.Codigo ?? (codigosUsados.has(Codigo) ? null : Codigo);
     if (cod) codigosUsados.add(cod);
-    const fila = await put('PRODUCTOS', { ...(previo ?? {}), ...base, ...(cod ? { Codigo: cod } : {}), CategoriaId: cat?.Id ?? previo?.CategoriaId ?? null, CategoriaConsumo: cat?.Consumo ?? previo?.CategoriaConsumo ?? 'OTROS' });
+    const fila = await put('PRODUCTOS', { ...(previo ?? {}), ...base, ...(cod ? { Codigo: cod } : {}), CategoriaId: previo?.CategoriaId ?? cat?.Id ?? null, CategoriaConsumo: (previo?.CategoriaId ? previo.CategoriaConsumo : cat?.Consumo) ?? previo?.CategoriaConsumo ?? 'OTROS', Favorito: previo?.Favorito ?? base.Favorito });
     posAId.set(it.pos, fila.Id); it._fila = fila;
+  }
+  // Los 5 productos de ejemplo de un PC nuevo salen del catálogo si nunca se vendieron (se desactivan, no se borran)
+  if (plan.productos.length) {
+    const vendidos = new Set((await getAll('PEDIDOS_CUENTAS')).map((p) => p.ProductoId));
+    for (const p of todos) if (/^0{8}-0{4}-0{4}-0{4}-0{9}10[1-5]$/.test(p.Id) && p.Activo !== false && !vendidos.has(p.Id) && !plan.productos.some((x) => x.existenteId === p.Id)) await put('PRODUCTOS', { ...p, Activo: false });
   }
   // 2) fraccionados: ya existen todos los envases
   for (const it of plan.productos) {
@@ -49,6 +54,14 @@ export async function aplicarImportacion(plan) {
       const p = prodPorNombre.get(norm(it.nombre).trim());
       await put('PEDIDOS_CUENTAS', { CuentaId: cuenta.Id, ProductoId: p?.Id ?? null, Detalle: p ? undefined : it.nombre, Cantidad: it.cant, EstadoPedido: 'ENTREGADO', CategoriaConsumo: p?.CategoriaConsumo ?? 'OTROS', PrecioUnitarioHist: it.precio, CostoCompraHist: 0, FechaHora: f.fechaHora, Migrado: true });
     }
+  }
+  // 5) fiados que ya estaban aquí y en el POS se pagaron o abonaron: baja el saldo. No entra a la caja (esa plata ya se cerró en el POS).
+  for (const x of plan.fiadosBajan ?? []) {
+    turnoId ??= (await put('TURNOS_CAJA', { UsuarioId: null, FechaApertura: ahora, FechaCierre: ahora, BaseEfectivo: 0, EfectivoRealEntregado: 0, Migracion: true, Nota: 'Migración desde el POS' })).Id;
+    const f = (await getAll('FACTURAS')).find((y) => y.Id === x.facturaId);
+    if (!f || (f.TotalPendienteFiado ?? 0) !== x.aqui) continue;   // cambió mientras se veía la vista previa: no se toca
+    await put('ABONOS_FIADO', { FacturaId: f.Id, TurnoCajaId: turnoId, Monto: x.aqui - x.pos, MetodoPago: 'EFECTIVO', FechaHora: ahora, Nota: x.anulado ? 'Anulado en el POS' : 'Pagado o abonado en el POS', Migrado: true });
+    await put('FACTURAS', { ...f, TotalPendienteFiado: x.pos, EstadoPago: x.pos > 0 ? 'FIADO' : 'PAGADO' });
   }
   if (plan.ultimoNumero > 0) await escribirMeta('facturas.ultimoNumero', Math.max(plan.ultimoNumero, Number(await leerMeta('facturas.ultimoNumero')) || 0));
 }

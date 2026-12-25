@@ -119,7 +119,7 @@ export default function VentaRapida({ cerrar, alCobrar }) {
         <div className="vr-grid">
           <div>
             <div className="vr-busca">
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 Buscar o escribir + Enter…"
+              <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 Buscar o escribir + Enter…"
                 onKeyDown={(e) => { if (e.key === 'Enter' && lista[0]) { agregar(lista[0]); setQ(''); } }} />
               <button onClick={() => setLibre({ nombre: '', precio: '' })}>➕ Libre</button>
             </div>
@@ -163,7 +163,7 @@ export default function VentaRapida({ cerrar, alCobrar }) {
             {metodo === 'EFECTIVO' && (
               <div className="cb-fila" style={{ marginTop: 10 }}>
                 <div className="p"><small>PAGO</small>
-                  <input inputMode="numeric" placeholder="$ —" value={pago ? fmt(pago) : ''} onChange={(e) => setPago(soloDigitos(e.target.value))} /></div>
+                  <input type="search" inputMode="numeric" placeholder="$ —" value={pago ? fmt(pago) : ''} onChange={(e) => setPago(soloDigitos(e.target.value))} /></div>
                 <div className="d"><small>DEVOLVER</small>
                   <div className="n">{devolver !== null ? fmt(devolver) : pago > 0 ? 'Falta ' + fmt(total - pago) : '—'}</div></div>
               </div>
@@ -199,9 +199,9 @@ export default function VentaRapida({ cerrar, alCobrar }) {
           <div className="pn-modal vr-libre">
             <h3>➕ Ítem libre</h3>
             <label>Descripción</label>
-            <input autoFocus value={libre.nombre} onChange={(e) => setLibre({ ...libre, nombre: e.target.value })} placeholder="Ej: Hielo, vaso…" />
+            <input type="search" autoFocus value={libre.nombre} onChange={(e) => setLibre({ ...libre, nombre: e.target.value })} placeholder="Ej: Hielo, vaso…" />
             <label>Precio</label>
-            <input inputMode="numeric" value={libre.precio ? fmt(soloDigitos(libre.precio)) : ''} onChange={(e) => setLibre({ ...libre, precio: e.target.value })} placeholder="$ —" />
+            <input type="search" inputMode="numeric" value={libre.precio ? fmt(soloDigitos(libre.precio)) : ''} onChange={(e) => setLibre({ ...libre, precio: e.target.value })} placeholder="$ —" />
             <div className="pn-acc"><button className="no" onClick={() => setLibre(null)}>CANCELAR</button><button className="si" onClick={agregarLibre}>AGREGAR</button></div>
           </div>
         </div>

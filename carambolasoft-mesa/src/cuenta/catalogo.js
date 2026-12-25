@@ -95,3 +95,13 @@ export function resumenPorCategoria(entregados, productos, categorias) {
   }
   return Object.values(acc);
 }
+
+/** Autocompletar: productos cuyo nombre (o código) contiene TODAS las palabras escritas, sin importar tildes ni orden.
+ *  Primero los que empiezan por lo escrito, luego los que tienen una palabra que empieza así, luego el resto por nombre. */
+export function buscarProductos(productos, texto) {
+  const q = norm(texto).trim(); if (!q) return [];
+  const pal = q.split(/\s+/);
+  const orden = (p) => { const n = norm(p.Nombre).trim(); return n.startsWith(q) ? 0 : n.split(/\s+/).some((w) => w.startsWith(pal[0])) ? 1 : 2; };
+  return productos.filter((p) => norm(p.Codigo ?? '') === q || pal.every((w) => norm(p.Nombre).includes(w)))
+    .sort((a, b) => orden(a) - orden(b) || a.Nombre.localeCompare(b.Nombre, 'es'));
+}

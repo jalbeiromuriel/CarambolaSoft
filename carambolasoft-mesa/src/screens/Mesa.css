@@ -236,3 +236,9 @@
 .pp-total b{font-size:var(--fs-fig);color:#4ade80;font-variant-numeric:tabular-nums}
 .pp-nota{margin-top:10px;padding:8px 12px;border-radius:10px;background:#fbbf2418;border:1px solid #fbbf2455;color:#fbbf24;font-size:var(--fs-sec)}
 .pp-nota.bien{background:#35d07f14;border-color:#35d07f55;color:#35d07f}
+
+/* Cancelar sin cobrar */
+.mb-b.rojo{border-color:rgba(251,113,133,.6);color:#fb7185;background:rgba(251,113,133,.08)}
+.cc .cb-tot.rojo{color:#fb7185}
+.cc.pn-modal{width:min(600px,100%)}
+.cc .cb-quien{gap:8px}.cc .cb-quien button{min-height:48px;padding:0 18px;font-size:15px}

@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# arranque en el PC del negocio
+dist-nueva/
+dist-anterior/
+arranque/registro/

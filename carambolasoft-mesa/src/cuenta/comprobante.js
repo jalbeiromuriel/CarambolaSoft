@@ -1,6 +1,6 @@
 // src/cuenta/comprobante.js — Comprobante de pago digital como evidencia para la patrona (la foto NO se guarda en la app).
 const DIGITALES = new Set(['NEQUI', 'DAVIPLATA', 'TARJETA', 'TRANSFERENCIA']); // TARJETA = Bancolombia
-const NOMBRE = { NEQUI: 'Nequi', DAVIPLATA: 'Daviplata', TARJETA: 'Bancolombia', TRANSFERENCIA: 'Transferencia / Bre-B' };
+const NOMBRE = { NEQUI: 'Nequi', DAVIPLATA: 'Daviplata', TARJETA: 'Bancolombia', TRANSFERENCIA: 'Llave Bre-B' };
 
 export const esDigital = (m) => DIGITALES.has(m);
 export const nombreDigital = (m) => NOMBRE[m] ?? m;

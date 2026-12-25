@@ -154,7 +154,7 @@ export default function QuienJuega({ mesaId, salir, onIniciada, modoTV = false }
         <div className="ca-modal" onClick={(e) => e.target === e.currentTarget && setModal(null)}>
           <div className="ca-card" style={{ '--c': LADOS[modal.lado - 1].color }}>
             <h4>AGREGAR A PARCHADOS {modal.lado} <button type="button" aria-label="Cerrar" onClick={() => setModal(null)}>✕</button></h4>
-            <input className="ca-input" placeholder="Buscar cliente…" autoComplete="off" autoFocus value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+            <input type="search" className="ca-input" placeholder="Buscar cliente…" autoComplete="off" autoFocus value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
             <div className="ca-clientes">
               {clientes.length === 0 && <p className="ca-nota">No hay clientes registrados. Crea uno nuevo abajo.</p>}
               {clientes.length > 0 && lista.length === 0 && <p className="ca-nota">Sin coincidencias. Crea el jugador nuevo abajo.</p>}
@@ -166,14 +166,14 @@ export default function QuienJuega({ mesaId, salir, onIniciada, modoTV = false }
             </div>
             <div className="ca-nota centro">— JUGADOR NUEVO —</div>
             <div className="ca-inv">
-              <input className="ca-input" placeholder="Nombre" autoComplete="off" value={nuevoNombre} onChange={(e) => setNuevoNombre(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && crearYAgregar()} />
-              <input className="ca-input corto" placeholder="Apodo (opcional)" autoComplete="off" value={nuevoApodo} onChange={(e) => setNuevoApodo(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && crearYAgregar()} />
+              <input type="search" className="ca-input" placeholder="Nombre" autoComplete="off" value={nuevoNombre} onChange={(e) => setNuevoNombre(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && crearYAgregar()} />
+              <input type="search" className="ca-input corto" placeholder="Apodo (opcional)" autoComplete="off" value={nuevoApodo} onChange={(e) => setNuevoApodo(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && crearYAgregar()} />
               <button type="button" className="ca-btn-sec" onClick={crearYAgregar}>Crear</button>
             </div>
             <p className="ca-nota">Queda guardado como cliente: la próxima vez sale en la lista y cuenta para el récord.</p>
             <div className="ca-nota centro">— O INVITADO (SOLO POR HOY) —</div>
             <div className="ca-inv">
-              <input className="ca-input" placeholder="Nombre del invitado" autoComplete="off" value={invitado} onChange={(e) => setInvitado(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && invitado.trim() && agregar({ invitado })} />
+              <input type="search" className="ca-input" placeholder="Nombre del invitado" autoComplete="off" value={invitado} onChange={(e) => setInvitado(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && invitado.trim() && agregar({ invitado })} />
               <button type="button" className="ca-btn-sec" onClick={() => invitado.trim() && agregar({ invitado })}>Agregar</button>
             </div>
             <p className="ca-nota">Los invitados juegan y suman, pero no cuentan para el récord ni las rivalidades.</p>

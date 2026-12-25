@@ -1,13 +1,14 @@
 // src/screens/Inventario.jsx — Inventario (solo Admin): productos, reabastecer, márgenes, simulador de precio y promociones.
 import ImportarPos from './ImportarPos.jsx';
 import { createPortal } from 'react-dom';
-import { useState, useEffect, useCallback, useMemo, Fragment } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef, Fragment } from 'react';
 import Encabezado from '../components/Encabezado.jsx';
 import { categoriaDe, norm, deCategoria, EMOJIS_CAT, COLORES_CAT, CONSUMOS } from '../cuenta/catalogo.js';
 import { asegurarCategorias, guardarCategoria, desactivarCategoria } from '../cuenta/categoriasDb.js';
 import * as inv from '../cuenta/inventario.js';
 import { getAll, put, leerMeta, escribirMeta } from '../db/repository.js';
 import { abrirEnvaseDb, registrarCompra, anotarCambioPrecio, leerCambiosPrecio } from '../cuenta/inventarioDb.js';
+import BuscarProducto from '../components/BuscarProducto.jsx';
 import { useSesion } from '../components/Sesion.jsx';
 import { CambiosPrecioModal } from '../components/CambiosPrecio.jsx';
 import { previsualizar, subirInventario } from '../db/subirInventario.js';
@@ -72,7 +73,7 @@ export default function Inventario() {
       <Encabezado activo="inventario" />
       <div className="iv">
         <div className="iv-bar">
-          <input className="iv-q" placeholder="🔍 Buscar producto…" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input type="search" className="iv-q" placeholder="🔍 Buscar producto…" value={q} onChange={(e) => setQ(e.target.value)} />
           <button className="iv-b g" onClick={() => setModal({ tipo: 'editar', prod: null })}>+ Nuevo</button>
           <button className="iv-b o" onClick={() => setModal({ tipo: 'cats' })}>⚙ Categorías</button>
           <button className="iv-b ve" onClick={() => setModal({ tipo: 'reab' })}>📦 Reabastecer</button>
@@ -165,13 +166,13 @@ function Simulador({ p, objetivo, cerrar, aplicar }) {
       <div className="iv-tri">
         <div><label>Costo unitario</label><div className="iv-ro">{costo}</div></div>
         <div><label>Precio actual</label><div className="iv-ro">{actual}</div></div>
-        <div><label>Unidades/mes</label><input className="iv-hi" inputMode="numeric" value={uni || ''} placeholder="0" onChange={(e) => setUni(num(e.target.value))} /></div>
+        <div><label>Unidades/mes</label><input type="search" className="iv-hi" inputMode="numeric" value={uni || ''} placeholder="0" onChange={(e) => setUni(num(e.target.value))} /></div>
       </div>
       <div className="iv-rngf">
         <span>Subir precio actual</span>
         <div><input type="range" min="0" max={inv.INCREMENTO_MAX} value={pct} onChange={(e) => fijar(inv.precioConIncremento(actual, Number(e.target.value)))} />
           <div className="iv-tk"><span>+0%</span><span>+100%</span><span>+250%</span><span>+500%</span></div></div>
-        <input className="iv-hi iv-np" inputMode="numeric" value={precio ? '$' + precio.toLocaleString('es-CO') : ''} placeholder="$ precio"
+        <input type="search" className="iv-hi iv-np" inputMode="numeric" value={precio ? '$' + precio.toLocaleString('es-CO') : ''} placeholder="$ precio"
           onChange={(e) => { const v = num(e.target.value); setPrecio(v); setPct(Math.min(inv.INCREMENTO_MAX, Math.max(0, inv.incrementoDe(actual, v)))); setMg(String(Math.round(inv.margenPct(v, costo)))); }} />
       </div>
       <div className="iv-chips"><em>Margen:</em>{inv.ATAJOS_MARGEN.map((a) => <button key={a} className={Number(mg) === a ? 'on' : ''} onClick={() => { const nuevo = inv.precioParaMargen(costo, a); if (nuevo) { fijar(nuevo, 'mg'); setMg(String(a)); } }}>{a}%</button>)}</div>
@@ -209,7 +210,7 @@ function Promo({ p, objetivo, cerrar, guardar }) {
     <Modal titulo={`🏷️ Promoción · ${p.Nombre}`} cerrar={cerrar}>
       <p className="iv-hint">Precio normal: <b className="oro">{fmt(p.PrecioVenta)}</b></p>
       <label>Precio promocional</label>
-      <input className="iv-hi" inputMode="numeric" placeholder="Ej: 3000" value={precio ? '$' + precio.toLocaleString('es-CO') : ''} onChange={(e) => setPrecio(num(e.target.value))} />
+      <input type="search" className="iv-hi" inputMode="numeric" placeholder="Ej: 3000" value={precio ? '$' + precio.toLocaleString('es-CO') : ''} onChange={(e) => setPrecio(num(e.target.value))} />
       {m !== null && p.CostoCompra > 0 && <div className={'iv-al ' + (m < objetivo ? 'r' : 'v')}>Con la promo: descuento {inv.descuentoPct(p.PrecioVenta, precio)}% · margen <b>{Math.round(m)}%</b>{m < objetivo ? ` — bajo el objetivo de ${objetivo}%` : ''}</div>}
       <div className="iv-dos"><div><label>Fecha inicio</label><input type="date" value={ini} onChange={(e) => setIni(e.target.value)} /></div><div><label>Fecha fin</label><input type="date" value={fin} onChange={(e) => setFin(e.target.value)} /></div></div>
       <label className="iv-chk"><input type="checkbox" checked={horario} onChange={(e) => setHorario(e.target.checked)} /> ⏰ Limitar a franja horaria (ej: happy hour)</label>
@@ -229,6 +230,8 @@ function Reabastecer({ productos, objetivo, cerrar, listo }) {
   const [costo, setCosto] = useState(0);
   const [alerta, setAlerta] = useState(null);
   const [porCaja, setPorCaja] = useState(false);   // solo si el producto tiene presentación de compra
+  const cantRef = useRef(null);
+  const comprables = productos.filter((x) => x.Activo !== false && x.ControlaStock !== false && !inv.esFraccionado(x));   // copas y sueltos entran por su envase
   const p = productos.find((x) => x.Id === id);
   const pres = p ? inv.presentacionDe(p) : null;
   const modoCaja = !!pres && porCaja;
@@ -252,14 +255,13 @@ function Reabastecer({ productos, objetivo, cerrar, listo }) {
   return (
     <Modal titulo="📦 Reabastecer" cerrar={cerrar}>
       <label>Producto</label>
-      <select value={id} onChange={(e) => { setId(e.target.value); setPorCaja(false); setCant(0); const x = productos.find((y) => y.Id === e.target.value); setCosto(x?.CostoCompra ?? 0); }}>
-        <option value="">— Elige —</option>{[...productos].filter((x) => !inv.esFraccionado(x)).sort((a, b) => a.Nombre.localeCompare(b.Nombre, 'es')).map((x) => <option key={x.Id} value={x.Id}>{x.Nombre} · stock {x.StockActual ?? 0}</option>)}
-      </select>
+      <BuscarProducto productos={comprables} elegido={p} detalle={(x) => `hay ${x.StockActual ?? 0}`}
+        elegir={(x) => { setId(x?.Id ?? ''); setPorCaja(false); setCant(0); setCosto(x?.CostoCompra ?? 0); if (x) setTimeout(() => cantRef.current?.focus(), 0); }} />
       {pres && <div className="iv-modo"><button className={!porCaja ? 'on' : ''} onClick={() => cambiarModo(false)}>Por unidad</button><button className={porCaja ? 'on' : ''} onClick={() => cambiarModo(true)}>Por {pres.nombre.toLowerCase()} de {pres.unidades}</button></div>}
       <label>{modoCaja ? `${pres.nombre}s que llegan` : 'Cantidad que llega'}</label>
-      <input className="iv-in" inputMode="numeric" placeholder="0" value={cant || ''} onChange={(e) => setCant(num(e.target.value))} />
+      <input type="search" ref={cantRef} className="iv-in" inputMode="numeric" placeholder="0" value={cant || ''} onChange={(e) => setCant(num(e.target.value))} />
       <label>{modoCaja ? `Costo de compra por ${pres.nombre.toLowerCase()}` : 'Costo de compra por unidad'}</label>
-      <input className="iv-hi" inputMode="numeric" placeholder="✎ Escribe el costo" value={costo ? '$' + costo.toLocaleString('es-CO') : ''} onChange={(e) => setCosto(num(e.target.value))} />
+      <input type="search" className="iv-hi" inputMode="numeric" placeholder="✎ Escribe el costo" value={costo ? '$' + costo.toLocaleString('es-CO') : ''} onChange={(e) => setCosto(num(e.target.value))} />
       {modoCaja && cant > 0 && costo > 0 && <div className="iv-hint">= {uds} unidades · {fmt(costoU)} c/u</div>}
       {c && <>
         <div className="iv-cmp"><div><small>Antes</small><b>{fmt(c.antes.gana)}</b><span>ganancia/u · margen {Math.round(c.antes.margen)}%</span></div>
@@ -301,27 +303,27 @@ function Editar({ p, productos, categorias, objetivo, cerrar, guardar }) {
   const armar = () => { const { OrigenId, Rinde, PresNombre, PresUnidades, ...base } = d; const cat = categorias.find((c) => c.Id === d.CategoriaId); return { ...base, CategoriaConsumo: cat?.Consumo ?? p?.CategoriaConsumo ?? 'OTROS', Nombre: d.Nombre.trim(), Fraccion: OrigenId ? { OrigenId, Rinde } : null, Presentacion: !OrigenId && PresNombre && PresUnidades >= 2 ? { Nombre: PresNombre, Unidades: PresUnidades } : null }; };
   return (
     <Modal titulo={p ? 'Editar producto' : 'Nuevo producto'} cerrar={cerrar}>
-      <label>Nombre</label><input className="iv-in" value={d.Nombre} onChange={(e) => set('Nombre', e.target.value)} />
+      <label>Nombre</label><input type="search" className="iv-in" value={d.Nombre} onChange={(e) => set('Nombre', e.target.value)} />
       <label>Categoría</label><select value={d.CategoriaId} onChange={(e) => set('CategoriaId', e.target.value)}>{categorias.map((c) => <option key={c.Id} value={c.Id}>{deCategoria(c).emoji} {c.Nombre}</option>)}</select>
-      <div className="iv-dos"><div><label>Precio de venta</label><input className="iv-in" inputMode="numeric" value={d.PrecioVenta || ''} onChange={(e) => set('PrecioVenta', num(e.target.value))} /></div>
-        <div><label>Costo</label><input className="iv-in" inputMode="numeric" value={d.CostoCompra || ''} onChange={(e) => set('CostoCompra', num(e.target.value))} /></div></div>
+      <div className="iv-dos"><div><label>Precio de venta</label><input type="search" className="iv-in" inputMode="numeric" value={d.PrecioVenta || ''} onChange={(e) => set('PrecioVenta', num(e.target.value))} /></div>
+        <div><label>Costo</label><input type="search" className="iv-in" inputMode="numeric" value={d.CostoCompra || ''} onChange={(e) => set('CostoCompra', num(e.target.value))} /></div></div>
       {m !== null && <div className={'iv-al ' + (m < objetivo ? 'r' : 'v')}>Margen {Math.round(m)}%{m < objetivo ? ` — bajo el objetivo de ${objetivo}%. Precio sugerido: ${fmt(inv.precioSugerido(d.CostoCompra, objetivo))}` : ''}</div>}
-      <div className="iv-dos"><div><label>Stock actual</label><input className="iv-in" inputMode="numeric" value={d.StockActual || ''} onChange={(e) => set('StockActual', num(e.target.value))} /></div>
-        <div><label>Stock mínimo (alerta)</label><input className="iv-in" inputMode="numeric" value={d.StockMinimo || ''} onChange={(e) => set('StockMinimo', num(e.target.value))} /></div></div>
+      <div className="iv-dos"><div><label>Stock actual</label><input type="search" className="iv-in" inputMode="numeric" value={d.StockActual || ''} onChange={(e) => set('StockActual', num(e.target.value))} /></div>
+        <div><label>Stock mínimo (alerta)</label><input type="search" className="iv-in" inputMode="numeric" value={d.StockMinimo || ''} onChange={(e) => set('StockMinimo', num(e.target.value))} /></div></div>
       <div className="iv-fr">
         <div className="t">🔗 FRACCIONADO (opcional)</div>
         <p className="iv-hint" style={{ marginTop: 0 }}>Ej: la copa sale de una botella, el cigarrillo de un paquete. Al agotarse las sueltas, el sistema abre un envase nuevo solo.</p>
         <label>Producto origen (envase)</label>
         <select value={d.OrigenId} onChange={(e) => set('OrigenId', e.target.value)}><option value="">— No es fraccionado —</option>
           {productos.filter((x) => x.Id !== p?.Id && !inv.esFraccionado(x)).sort((a, b) => a.Nombre.localeCompare(b.Nombre, 'es')).map((x) => <option key={x.Id} value={x.Id}>{x.Nombre}</option>)}</select>
-        {d.OrigenId && <><label>Rendimiento (unidades por envase)</label><input className="iv-in" inputMode="numeric" placeholder="Ej: 12 copas por botella" value={d.Rinde || ''} onChange={(e) => set('Rinde', num(e.target.value))} /></>}
+        {d.OrigenId && <><label>Rendimiento (unidades por envase)</label><input type="search" className="iv-in" inputMode="numeric" placeholder="Ej: 12 copas por botella" value={d.Rinde || ''} onChange={(e) => set('Rinde', num(e.target.value))} /></>}
       </div>
       {!d.OrigenId && <div className="iv-fr">
         <div className="t">📦 SE COMPRA POR (opcional)</div>
         <p className="iv-hint" style={{ marginTop: 0 }}>Ej: la cerveza viene en caja de 30. Se sigue vendiendo y contando por unidad; la lista de reposición y Reabastecer podrán trabajar en cajas.</p>
         <label>Presentación de compra</label>
         <select value={d.PresNombre} onChange={(e) => set('PresNombre', e.target.value)}><option value="">— Se compra por unidad —</option>{PRESENTACIONES.map((n) => <option key={n} value={n}>{n}</option>)}</select>
-        {d.PresNombre && <><label>Unidades por {d.PresNombre.toLowerCase()}</label><input className="iv-in" inputMode="numeric" placeholder="Ej: 30" value={d.PresUnidades || ''} onChange={(e) => set('PresUnidades', num(e.target.value))} /></>}
+        {d.PresNombre && <><label>Unidades por {d.PresNombre.toLowerCase()}</label><input type="search" className="iv-in" inputMode="numeric" placeholder="Ej: 30" value={d.PresUnidades || ''} onChange={(e) => set('PresUnidades', num(e.target.value))} /></>}
       </div>}
       <div className="pn-acc"><button className="no" onClick={cerrar}>Cancelar</button><button className="si" disabled={!ok} onClick={() => guardar(armar())}>✓ Guardar</button></div>
     </Modal>
@@ -338,7 +340,7 @@ function Categorias({ categorias, productos, cerrar, cambio }) {
   if (edit) return (
     <Modal titulo={edit.Id ? 'Editar categoría' : 'Nueva categoría'} cerrar={cerrar} ancho={560}>
       <div className="cg-prev" style={{ '--c': d.Color }}><span className="cg-ic">{d.Emoji}</span><div><b>{d.Nombre.trim() || 'Nombre de la categoría'}</b><small>Así se verá en la mesa</small></div></div>
-      <label>Nombre</label><input className="iv-in" autoFocus placeholder="Ej: Heladería, Cafetería…" value={d.Nombre} onChange={(e) => setD({ ...d, Nombre: e.target.value })} />
+      <label>Nombre</label><input type="search" className="iv-in" autoFocus placeholder="Ej: Heladería, Cafetería…" value={d.Nombre} onChange={(e) => setD({ ...d, Nombre: e.target.value })} />
       <label>Icono</label><div className="cg-emo">{EMOJIS_CAT.map((e) => <button key={e} className={d.Emoji === e ? 'on' : ''} onClick={() => setD({ ...d, Emoji: e })}>{e}</button>)}</div>
       <label>Color</label><div className="cg-col">{COLORES_CAT.map((c) => <button key={c} className={d.Color === c ? 'on' : ''} style={{ '--c': c }} onClick={() => setD({ ...d, Color: c })} aria-label={c} />)}</div>
       <label>Se factura como</label>
@@ -523,7 +525,7 @@ function PresentacionRapida({ p, cerrar, listo }) {
       <label>Se compra por</label>
       <select value={nombre} onChange={(e) => setNombre(e.target.value)}>{PRESENTACIONES.map((n) => <option key={n} value={n}>{n}</option>)}</select>
       <label>Unidades por {nombre.toLowerCase()}</label>
-      <input className="iv-in" inputMode="numeric" placeholder="Ej: 30" value={unidades || ''} onChange={(e) => setUnidades(num(e.target.value))} autoFocus />
+      <input type="search" className="iv-in" inputMode="numeric" placeholder="Ej: 30" value={unidades || ''} onChange={(e) => setUnidades(num(e.target.value))} autoFocus />
       <div className="pn-acc"><button className="no" onClick={cerrar}>Cancelar</button>
         {p.Presentacion && <button className="no" onClick={() => guardar(null)}>Quitar</button>}
         <button className="si" disabled={unidades < 2} onClick={() => guardar({ Nombre: nombre, Unidades: unidades })}>✓ Guardar</button></div>

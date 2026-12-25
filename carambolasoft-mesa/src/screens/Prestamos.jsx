@@ -33,9 +33,9 @@ function PrestarModal({ personas, efectivo, cerrar, guardado }) {
         <label>Persona</label>
         <select value={pid} onChange={(e) => setPid(e.target.value)}>{personas.map((p) => <option key={p.Id} value={p.Id}>{p.Nombre} · {esAdmin(p.Rol) ? 'Admin' : 'Empleado'}</option>)}</select>
         <label>Valor</label>
-        <input className="cj-hi" autoFocus inputMode="numeric" value={monto ? fmt(num(monto)) : ''} placeholder="$50.000" onChange={(e) => setMonto(e.target.value)} />
+        <input type="search" className="cj-hi" autoFocus inputMode="numeric" value={monto ? fmt(num(monto)) : ''} placeholder="$50.000" onChange={(e) => setMonto(e.target.value)} />
         <label>Motivo (opcional)</label>
-        <input value={motivo} placeholder="Adelanto para el arriendo" onChange={(e) => setMotivo(e.target.value)} />
+        <input type="search" value={motivo} placeholder="Adelanto para el arriendo" onChange={(e) => setMotivo(e.target.value)} />
         {num(monto) > 0 && <div style={{ border: '1px solid #e8c06a88', background: '#e8c06a14', borderRadius: 10, padding: 10, color: '#e8c06a', marginTop: 10 }}>⚠️ El efectivo esperado del cierre baja {fmt(num(monto))}. Hay {fmt(efectivo)} en el cajón.</div>}
         <p className="cj-nota">Lo autoriza un Admin con su PIN. Si quien pide es Admin, autoriza otro Admin: nadie se presta a sí mismo.</p>
         {error && <div className="pn-err">{error}</div>}
@@ -64,7 +64,7 @@ function PagoModal({ persona, debe, cerrar, guardado }) {
         <h3>↩ Abono de {persona.nombre}</h3>
         <p className="cj-nota">Debe: <b>{fmt(debe)}</b>. Entra efectivo al cajón.</p>
         <label>Valor del abono</label>
-        <input className="cj-hi" autoFocus inputMode="numeric" value={monto ? fmt(num(monto)) : ''} onChange={(e) => setMonto(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && hacer()} />
+        <input type="search" className="cj-hi" autoFocus inputMode="numeric" value={monto ? fmt(num(monto)) : ''} onChange={(e) => setMonto(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && hacer()} />
         <div className="cj-acc"><button className="no" onClick={() => setMonto(String(Math.round(debe / 2)))}>Mitad</button><button className="no" onClick={() => setMonto(String(debe))}>Todo</button></div>
         {error && <div className="pn-err">{error}</div>}
         <div className="cj-acc"><button onClick={cerrar}>Cancelar</button><button className="g" onClick={hacer}>Abonar {fmt(num(monto))}</button></div>

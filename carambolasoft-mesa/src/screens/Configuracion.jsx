@@ -35,7 +35,7 @@ export default function Configuracion() {
           <section className="cf-c">
             <h3>🎱 Billar</h3><p>Tarifa que se cobra por hora de mesa (taxímetro).</p>
             <div className="cf-lab">TARIFA POR HORA</div>
-            <div className="cf-f"><input className="cf-money" inputMode="numeric" value={fmt(f.tarifaBillar)} onChange={(e) => set('tarifaBillar', num(e.target.value))} /><span>por hora</span></div>
+            <div className="cf-f"><input type="search" className="cf-money" inputMode="numeric" value={fmt(f.tarifaBillar)} onChange={(e) => set('tarifaBillar', num(e.target.value))} /><span>por hora</span></div>
             <div className="cf-lab">REDONDEO AL COBRAR</div>
             <div className="cf-f"><select className="cf-num" value={f.redondeo} onChange={(e) => set('redondeo', Number(e.target.value))}>{REDONDEOS.map((r) => <option key={r} value={r}>{r === 1 ? 'Sin redondeo' : fmt(r)}</option>)}</select>
               <span>el total de la mesa sube al siguiente múltiplo</span></div>
@@ -44,7 +44,7 @@ export default function Configuracion() {
           <section className="cf-c">
             <h3>⏱ Garita</h3><p>Cobro por persona y por hora, con aviso antes de cumplirse.</p>
             <div className="cf-lab">PRECIO POR PERSONA / HORA</div>
-            <div className="cf-f"><input className="cf-money" inputMode="numeric" value={fmt(f.precioGarita)} onChange={(e) => set('precioGarita', num(e.target.value))} /><span>es el precio del producto «Garita» del inventario</span></div>
+            <div className="cf-f"><input type="search" className="cf-money" inputMode="numeric" value={fmt(f.precioGarita)} onChange={(e) => set('precioGarita', num(e.target.value))} /><span>es el precio del producto «Garita» del inventario</span></div>
             <div className="cf-lab">AVISO ANTES DE CUMPLIR LA HORA</div>
             <div className="cf-f"><input className="cf-num" inputMode="numeric" value={f.avisoGaritaMin} onChange={(e) => set('avisoGaritaMin', num(e.target.value))} /><span>minutos</span></div>
             <div className="cf-nota">Las garitas abiertas conservan el precio con el que empezaron.</div>

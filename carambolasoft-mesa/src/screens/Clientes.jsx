@@ -105,7 +105,7 @@ export default function Clientes() {
       <Encabezado activo="clientes" />
       <div className="pn-wrap">
         <div className="cl-bar">
-          <input className="us-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 Buscar cliente o apodo…" />
+          <input type="search" className="us-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 Buscar cliente o apodo…" />
           <button className={`us-f ${vista === 'cards' ? 'on' : ''}`} onClick={() => setVista('cards')}>⊞ Cards</button>
           <button className={`us-f ${vista === 'lista' ? 'on' : ''}`} onClick={() => setVista('lista')}>☰ Lista</button>
           <button className="us-nuevo" onClick={() => setForm({ Nombre: '', Apodo: '', Telefono: '', error: '' })}>+ NUEVO</button>
@@ -180,9 +180,9 @@ export default function Clientes() {
         <div className="pn-velo" onClick={(e) => e.target === e.currentTarget && setForm(null)}>
           <div className="pn-modal">
             <h3>{form.Id ? 'Editar cliente' : 'Nuevo cliente'}</h3>
-            <label>Nombre completo</label><input autoFocus value={form.Nombre} onChange={(e) => setForm({ ...form, Nombre: e.target.value })} />
-            <label>Apodo</label><input value={form.Apodo} onChange={(e) => setForm({ ...form, Apodo: e.target.value })} placeholder="El Tigre, La Reina…" />
-            {admin && <><label>Teléfono (solo Admin)</label><input inputMode="tel" value={form.Telefono} onChange={(e) => setForm({ ...form, Telefono: e.target.value })} /></>}
+            <label>Nombre completo</label><input type="search" autoFocus value={form.Nombre} onChange={(e) => setForm({ ...form, Nombre: e.target.value })} />
+            <label>Apodo</label><input type="search" value={form.Apodo} onChange={(e) => setForm({ ...form, Apodo: e.target.value })} placeholder="El Tigre, La Reina…" />
+            {admin && <><label>Teléfono (solo Admin)</label><input type="search" inputMode="tel" value={form.Telefono} onChange={(e) => setForm({ ...form, Telefono: e.target.value })} /></>}
             {form.error && <div className="pn-err">{form.error}</div>}
             <div className="pn-acc"><button className="no" onClick={() => setForm(null)}>CANCELAR</button><button className="si" onClick={guardar}>GUARDAR</button></div>
           </div>
@@ -198,7 +198,7 @@ export default function Clientes() {
             <div className="cb-met">{METODOS_ABONO.map((m) => <button key={m.v} className={abono.metodo === m.v ? 'on' : ''} onClick={() => setAbono({ ...abono, metodo: m.v })}>{m.t}</button>)}</div>
             {esDigital(abono.metodo) && <BotonComprobante texto={textoComprobante({ cliente: abono.g.cliente.Nombre, monto: abono.monto, metodos: [abono.metodo], usuario: usuario?.Nombre, motivo: 'Abono de fiado' })} />}
             <div className="cb-lab">¿Cuánto paga el cliente? (puede ser un abono)</div>
-            <input className="cl-monto" inputMode="numeric" autoFocus placeholder="$ —" value={abono.monto ? fmt(abono.monto) : ''} onChange={(e) => setAbono({ ...abono, monto: soloDigitos(e.target.value), error: '' })} />
+            <input type="search" className="cl-monto" inputMode="numeric" autoFocus placeholder="$ —" value={abono.monto ? fmt(abono.monto) : ''} onChange={(e) => setAbono({ ...abono, monto: soloDigitos(e.target.value), error: '' })} />
             <div className="cl-q"><button onClick={() => setAbono({ ...abono, monto: abono.g.deuda })}>Todo {fmt(abono.g.deuda)}</button><button onClick={() => setAbono({ ...abono, monto: Math.round(abono.g.deuda / 2) })}>Mitad {fmt(Math.round(abono.g.deuda / 2))}</button></div>
             <div className="cl-res"><div><small>TOTAL FIADO</small><b className="r">{fmt(abono.g.deuda)}</b></div><div><small>QUEDA DEBIENDO</small><b className="o">{fmt(Math.max(0, abono.g.deuda - abono.monto))}</b></div></div>
             <p className="au-nota">Se aplica primero a la factura más antigua.</p>

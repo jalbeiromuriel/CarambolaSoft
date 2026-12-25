@@ -74,7 +74,7 @@ export default function PasarSaldo({ cuenta, total, abiertas, totalDe, chicoCorr
           <>
             <div className="ps-pago">
               <div className="p"><small>PAGA AHORA</small>
-                <input inputMode="numeric" placeholder="$0 (no paga nada)" value={paga ? '$' + paga.toLocaleString('es-CO') : ''}
+                <input type="search" inputMode="numeric" placeholder="$0 (no paga nada)" value={paga ? '$' + paga.toLocaleString('es-CO') : ''}
                   onChange={(e) => { setPaga(soloDigitos(e.target.value)); setError(''); }} /></div>
               <div className="s"><small>SALDO A PASAR</small><div className="n">{fmt(saldo)}</div></div>
             </div>
@@ -89,7 +89,7 @@ export default function PasarSaldo({ cuenta, total, abiertas, totalDe, chicoCorr
 
         {!nueva && (
           <>
-            <input className="ps-busca" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="🔍 Buscar cuenta por nombre…" disabled={chicoCorriendo} />
+            <input type="search" className="ps-busca" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="🔍 Buscar cuenta por nombre…" disabled={chicoCorriendo} />
             <div className="ps-lista">
               <div className="cb-lab">Esta mesa</div>
               {deEstaMesa.map((c) => <Fila key={c.Id} c={c} />)}

@@ -59,7 +59,7 @@ export function Castigar({ g, cerrar, hecho }) {
         <p className="cj-nota">{g.cliente.Nombre}</p>
         <Lista filas={filas} sel={sel} setSel={setSel} />
         <label>Motivo (obligatorio)</label>
-        <input value={motivo} placeholder="No aparece hace 6 meses, no contesta" onChange={(e) => setMotivo(e.target.value)} />
+        <input type="search" value={motivo} placeholder="No aparece hace 6 meses, no contesta" onChange={(e) => setMotivo(e.target.value)} />
         <div style={{ border: '1px solid #e8c06a88', background: '#e8c06a14', borderRadius: 10, padding: 10, color: '#e8c06a', marginTop: 10 }}>El saldo pasa a $0 y sale de «Por cobrar». Queda como <b>pérdida por incobrables</b>. No mueve la caja. Si luego paga, se puede reabrir.</div>
         {error && <div className="pn-err">{error}</div>}
         <div className="cj-acc"><button onClick={cerrar}>Cancelar</button><button className="g" onClick={seguir}>Castigar {fmt(total)}</button></div>

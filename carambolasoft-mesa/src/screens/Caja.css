@@ -48,3 +48,10 @@
 .fb-barra select{background:#0b0f19;color:inherit;border:1px solid var(--line,#1f2740);border-radius:8px;padding:8px}
 .fb-est{font-size:var(--fs-min);border:1px solid;border-radius:99px;padding:1px 8px;margin-left:6px}.fb-est.PAGADA{color:#35d07f}.fb-est.PENDIENTE{color:#f5a623}.fb-est.ANULADA{color:#ff5d73}
 .cj-mv b.amb{color:#f5a623}
+
+/* Turno por mensaje: la fecha la decide «Cerrar caja», no la hora */
+.cj-turno{display:flex;flex-direction:column;gap:4px;margin:0 0 12px;padding:12px 16px;border:1px solid rgba(232,192,106,.45);border-radius:12px;background:rgba(232,192,106,.08);color:#cbd0dc;font-size:14px}
+.cj-turno b{color:#e8c06a;font-size:16px}
+.cj-turno.centro{align-items:center;text-align:center}
+.cj-turno b.gr{font-size:24px}
+.cj-mv .tach{color:#8a93a6;text-decoration:line-through}
