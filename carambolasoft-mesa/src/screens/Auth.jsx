@@ -43,7 +43,7 @@ export function PrimerUso({ listo }) {
         {paso === 1 ? (
           <>
             <label>Nombre</label>
-            <input autoFocus value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Ej: Albeiro" />
+            <input type="search" autoFocus value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Ej: Albeiro" />
             <div className="pn-acc"><button className="si" onClick={() => (nombre.trim() ? (setError(''), setPaso(2)) : setError('Escribe el nombre.'))}>SIGUIENTE</button></div>
           </>
         ) : paso === 2 ? (
@@ -117,7 +117,7 @@ export function Login({ usuarios, entrar }) {
           esAdmin(sel.Rol) ? (
             <>
               <label>Código de rescate</label>
-              <input value={rescate.codigo} onChange={(e) => setRescate({ ...rescate, codigo: e.target.value })} placeholder="XXXX-XXXX-XXXX" />
+              <input type="search" value={rescate.codigo} onChange={(e) => setRescate({ ...rescate, codigo: e.target.value })} placeholder="XXXX-XXXX-XXXX" />
               <label>PIN nuevo (4 a 6 dígitos)</label>
               <input inputMode="numeric" type="password" value={rescate.pin} onChange={(e) => setRescate({ ...rescate, pin: e.target.value.replace(/\D/g, '').slice(0, 6) })} />
               {error && <div className="pn-err">{error}</div>}

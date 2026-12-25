@@ -176,9 +176,9 @@ export function Gasto({ cerrar, guardar }) {
     <div className="pn-velo" onClick={(e) => e.target === e.currentTarget && cerrar()}>
       <div className="pn-modal cj-mod">
         <h3>💸 Registrar gasto de caja</h3>
-        <label>Concepto</label><input autoFocus value={d.concepto} placeholder="Vasos, taxi mesero, candela…" onChange={(e) => set('concepto', e.target.value)} />
+        <label>Concepto</label><input type="search" autoFocus value={d.concepto} placeholder="Vasos, taxi mesero, candela…" onChange={(e) => set('concepto', e.target.value)} />
         <div className="cj-g2">
-          <div><label>Monto</label><input inputMode="numeric" value={d.monto ? fmt(num(d.monto)) : ''} placeholder="$20.000" onChange={(e) => set('monto', e.target.value)} /></div>
+          <div><label>Monto</label><input type="search" inputMode="numeric" value={d.monto ? fmt(num(d.monto)) : ''} placeholder="$20.000" onChange={(e) => set('monto', e.target.value)} /></div>
           <div><label>Categoría</label><select value={d.categoria} onChange={(e) => set('categoria', e.target.value)}>{CATEGORIAS_GASTO.map((c) => <option key={c}>{c}</option>)}</select></div>
         </div>
         <label>Salió de</label>
@@ -216,10 +216,10 @@ function Cierre({ t, cerrar, confirmar }) {
           <div className="cj-mr esp"><span>💵 Efectivo esperado en cajón</span><span className="y">{fmt(r.efectivoEsperado)}</span></div>
         </div>
         <label>💵 Efectivo contado (billetes y monedas)</label>
-        <input className="cj-hi" autoFocus inputMode="numeric" placeholder="$0" value={contado === '' ? '' : fmt(num(contado))} onChange={(e) => { setContado(e.target.value.replace(/\D/g, '')); setError(''); }} />
+        <input type="search" className="cj-hi" autoFocus inputMode="numeric" placeholder="$0" value={contado === '' ? '' : fmt(num(contado))} onChange={(e) => { setContado(e.target.value.replace(/\D/g, '')); setError(''); }} />
         {ar && <div className={`cj-dif ${ar.estado.toLowerCase()}`}><span>Diferencia (contado − esperado)</span><b>{ar.estado === 'CUADRA' ? '$0 · Cuadra ✓' : `${ar.diferencia > 0 ? '+' : '−'}${fmt(Math.abs(ar.diferencia))} · ${ar.estado === 'SOBRANTE' ? 'Sobrante' : 'Faltante'}`}</b></div>}
         <label>Nota del cierre {ar && ar.diferencia !== 0 ? '(obligatoria)' : '(opcional)'}</label>
-        <input value={nota} placeholder="Si hay faltante o sobrante, escribe por qué…" onChange={(e) => { setNota(e.target.value); setError(''); }} />
+        <input type="search" value={nota} placeholder="Si hay faltante o sobrante, escribe por qué…" onChange={(e) => { setNota(e.target.value); setError(''); }} />
         <p className="cj-nota">Al confirmar, el turno se sella: ventas, gastos y diferencia ya no se pueden modificar. La diferencia queda registrada con tu nombre.</p>
         {error && <div className="pn-err">{error}</div>}
         <div className="cj-acc"><button onClick={cerrar}>Cancelar</button><button className="g" onClick={ok}>🔒 Sí, cerrar el turno</button></div>

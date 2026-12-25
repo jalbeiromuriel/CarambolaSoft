@@ -64,7 +64,7 @@ export default function Clientes({ admin, irInicio, irMarcador }) {
       {fallo && <div className="ct-warn" style={{ display: 'block' }}>⚠ {fallo}</div>}
 
       <div className="ct-toolbar">
-        <input className="ct-search" placeholder="Buscar por nombre o apodo…" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input type="search" className="ct-search" placeholder="Buscar por nombre o apodo…" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} />
         <label className="ct-togg"><input type="checkbox" checked={verInactivos} onChange={(e) => setVerInactivos(e.target.checked)} /> Ver inactivos</label>
         {admin.activo
           ? <button className="ct-togg" style={{ background: 'transparent', border: '1px solid var(--verde)', color: 'var(--verde)', borderRadius: 9, padding: '8px 12px', cursor: 'pointer' }} onClick={admin.bloquear}>🔓 ADMIN · bloquear</button>
@@ -102,9 +102,9 @@ export default function Clientes({ admin, irInicio, irMarcador }) {
         {form && (
           <div className="ct-mcard">
             <h4>{form.Id ? 'EDITAR CLIENTE' : 'NUEVO CLIENTE'} <span className="ct-mx" onClick={() => setForm(null)}>✕</span></h4>
-            <div className="ct-field"><label>Nombre *</label><input ref={nombreRef} autoComplete="off" value={form.Nombre} onChange={(e) => setForm({ ...form, Nombre: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && guardar()} /></div>
-            <div className="ct-field"><label>Apodo (opcional)</label><input autoComplete="off" placeholder="Ej: El Zurdo" value={form.Apodo} onChange={(e) => setForm({ ...form, Apodo: e.target.value })} /></div>
-            {admin.activo && <div className="ct-field"><label>Teléfono (opcional · solo administrador)</label><input autoComplete="off" inputMode="tel" value={form.Telefono} onChange={(e) => setForm({ ...form, Telefono: e.target.value })} /></div>}
+            <div className="ct-field"><label>Nombre *</label><input type="search" ref={nombreRef} autoComplete="off" value={form.Nombre} onChange={(e) => setForm({ ...form, Nombre: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && guardar()} /></div>
+            <div className="ct-field"><label>Apodo (opcional)</label><input type="search" autoComplete="off" placeholder="Ej: El Zurdo" value={form.Apodo} onChange={(e) => setForm({ ...form, Apodo: e.target.value })} /></div>
+            {admin.activo && <div className="ct-field"><label>Teléfono (opcional · solo administrador)</label><input type="search" autoComplete="off" inputMode="tel" value={form.Telefono} onChange={(e) => setForm({ ...form, Telefono: e.target.value })} /></div>}
             <div className="ct-ferr">{error}</div>
             <div className="ct-mbtns"><button className="ct-save" onClick={guardar}>GUARDAR</button><button className="ct-cancel" onClick={() => setForm(null)}>CANCELAR</button></div>
           </div>

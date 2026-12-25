@@ -52,12 +52,12 @@ export default function DividirCobro({ total, jugadores = [], puedeFiar, pedirPi
             <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr auto', gap: 8, alignItems: 'center' }}>
               <div>
                 <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: f.paga ? '#4ade80' : '#7d8597', marginBottom: 4, cursor: 'pointer' }}><input type="checkbox" checked={f.paga} onChange={(e) => cambiarYRepartir(i, { paga: e.target.checked, fijo: false })} style={{ width: 'auto' }} /> {f.paga ? 'Paga' : 'No paga'}</label>
-                <input value={f.nombre} placeholder={`Jugador ${i + 1}`} onChange={(e) => cambiar(i, { nombre: e.target.value })} style={{ marginBottom: 4 }} />
+                <input type="search" value={f.nombre} placeholder={`Jugador ${i + 1}`} onChange={(e) => cambiar(i, { nombre: e.target.value })} style={{ marginBottom: 4 }} />
                 <button style={{ background: 'none', border: 0, color: f.cliente ? '#f5c04a' : '#7d8597', fontSize: 12, cursor: 'pointer', padding: 0 }} onClick={() => abrirCliente(i)}>
                   {f.cliente ? `👤 ${f.cliente.Nombre}  ✎` : '👤 Elegir cliente'}</button>
               </div>
               <div>
-                <input inputMode="numeric" disabled={f.resto || !f.paga} style={{ textAlign: 'right', fontWeight: 700 }}
+                <input type="search" inputMode="numeric" disabled={f.resto || !f.paga} style={{ textAlign: 'right', fontWeight: 700 }}
                   value={!f.paga ? '—' : f.resto ? (plan.pagos ? fmt(plan.pagos[quienes.indexOf(f)].monto) : 'el resto') : f.monto ? fmt(f.monto) : ''} placeholder="$ 0" onChange={(e) => { const v = num(e.target.value); cambiarYRepartir(i, { monto: v, fijo: v > 0 }); }} />
                 <button style={{ background: 'none', border: 0, color: f.resto ? '#e8c06a' : '#7d8597', fontSize: 11, cursor: 'pointer', padding: 0, marginTop: 3 }} onClick={() => marcarResto(i)}>{f.resto ? '✓ el resto' : 'poner “el resto”'}</button>
               </div>

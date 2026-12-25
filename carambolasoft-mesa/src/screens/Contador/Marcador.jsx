@@ -381,7 +381,7 @@ export default function Marcador({ mesaId, admin, irInicio, irCuenta }) {
         {modalAdd && (
           <div className="ct-mcard">
             <h4>AGREGAR JUGADOR {modalAdd.equipo && <span className="ct-mteam" style={{ display: 'inline-block', color: modalAdd.equipo === 1 ? 'var(--cian)' : 'var(--magenta)', borderColor: 'currentColor' }}>PAREJA {letra(modalAdd.equipo)}</span>}<span className="ct-mx" onClick={() => setModalAdd(null)}>✕</span></h4>
-            <input placeholder="Buscar cliente…" autoComplete="off" autoFocus value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+            <input type="search" placeholder="Buscar cliente…" autoComplete="off" autoFocus value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
             <div className="ct-clist">
               {clientes.length === 0 && <div className="ct-mnote">No hay clientes registrados. Créalos en <b>CLIENTES</b> (desde el Inicio). Mientras tanto, agrega un <b>invitado</b> abajo.</div>}
               {clientes.length > 0 && listaClientes.length === 0 && <div className="ct-mnote">Sin coincidencias. Agrégalo como invitado abajo.</div>}
@@ -393,7 +393,7 @@ export default function Marcador({ mesaId, admin, irInicio, irCuenta }) {
             </div>
             <div className="ct-msep">— O INVITADO —</div>
             <div className="ct-guestrow">
-              <input placeholder="Nombre del invitado" autoComplete="off" value={invitado} onChange={(e) => setInvitado(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && invitado.trim() && agregar({ invitado })} />
+              <input type="search" placeholder="Nombre del invitado" autoComplete="off" value={invitado} onChange={(e) => setInvitado(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && invitado.trim() && agregar({ invitado })} />
               <button onClick={() => invitado.trim() && agregar({ invitado })}>Agregar</button>
             </div>
             <div className="ct-mnote">El jugador es un <b>cliente</b> de la base. Los <b>invitados</b> juegan y suman, pero no cuentan para el récord ni las rivalidades.</div>

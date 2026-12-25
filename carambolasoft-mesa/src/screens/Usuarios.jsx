@@ -79,7 +79,7 @@ export default function Usuarios() {
           <div className="us-alerta">⚠ Solo hay {admins.length} Admin activo. Crea un <b>segundo Admin</b> (la Patrona): si uno olvida su PIN, el otro lo restablece.</div>
         )}
         <div className="us-bar">
-          <input className="us-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 Buscar por nombre…" />
+          <input type="search" className="us-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 Buscar por nombre…" />
           {[['todos', 'Todos'], ['admin', 'Admin'], ['empleado', 'Empleado'], ['off', 'Desactivados']].map(([k, t]) => (
             <button key={k} className={`us-f ${filtro === k ? 'on' : ''}`} onClick={() => setFiltro(k)}>{t} · {cuentas[k]}</button>
           ))}
@@ -119,14 +119,14 @@ export default function Usuarios() {
             {form.modo !== 'pin' && (
               <>
                 <label>Nombre</label>
-                <input autoFocus value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} />
+                <input type="search" autoFocus value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} />
                 <label>Rol</label>
                 <div className="pn-elegir">
                   <button className={form.rol === 'EMPLEADO' ? 'on' : ''} onClick={() => setForm({ ...form, rol: 'EMPLEADO' })}>Empleado</button>
                   <button className={form.rol === 'ADMIN' ? 'on' : ''} onClick={() => setForm({ ...form, rol: 'ADMIN' })}>Admin</button>
                 </div>
                 <label>Nota (opcional)</label>
-                <input value={form.nota} onChange={(e) => setForm({ ...form, nota: e.target.value })} placeholder="Ej: Barra · noches" />
+                <input type="search" value={form.nota} onChange={(e) => setForm({ ...form, nota: e.target.value })} placeholder="Ej: Barra · noches" />
               </>
             )}
             {form.modo !== 'editar' && (

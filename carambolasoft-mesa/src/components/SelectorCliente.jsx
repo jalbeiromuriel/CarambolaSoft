@@ -46,8 +46,8 @@ export default function SelectorCliente({ valor, onChange, onModoNuevo, error, s
     return (
       <>
         <label>Nuevo cliente rápido</label>
-        <input autoFocus value={nuevo.nombre} onChange={(e) => setNuevo({ ...nuevo, nombre: e.target.value })} placeholder="Nombre completo" />
-        <input value={nuevo.apodo} onChange={(e) => setNuevo({ ...nuevo, apodo: e.target.value })} placeholder="Apodo (El Tigre, La Reina…)" style={{ marginTop: 8 }} />
+        <input type="search" autoFocus value={nuevo.nombre} onChange={(e) => setNuevo({ ...nuevo, nombre: e.target.value })} placeholder="Nombre completo" />
+        <input type="search" value={nuevo.apodo} onChange={(e) => setNuevo({ ...nuevo, apodo: e.target.value })} placeholder="Apodo (El Tigre, La Reina…)" style={{ marginTop: 8 }} />
         {error && <div className="pn-err">{error}</div>}
         <div className="pn-acc">
           <button className="no" onClick={() => modoNuevo(null)}>VOLVER</button>
@@ -72,7 +72,7 @@ export default function SelectorCliente({ valor, onChange, onModoNuevo, error, s
           <button onClick={() => modoNuevo({ nombre: '', apodo: '' })}>+ Nuevo cliente</button>
         </div>
         <div className="pn-busca">
-          <input autoFocus value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nombre o apodo…" />
+          <input type="search" autoFocus value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nombre o apodo…" />
           {busca && <span onClick={() => setBusca('')}>✕</span>}
         </div>
         <div className="pn-lista pn-multi">
@@ -86,7 +86,7 @@ export default function SelectorCliente({ valor, onChange, onModoNuevo, error, s
           ))}
         </div>
         <label>O nombre libre (apodo, seña…) · Enter para agregar otro</label>
-        <input value={valor.nombre ?? ''} onChange={(e) => onChange({ ...valor, nombre: e.target.value })}
+        <input type="search" value={valor.nombre ?? ''} onChange={(e) => onChange({ ...valor, nombre: e.target.value })}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); agregarLibre(); } }} placeholder="El Tigre, mesa ventana, Doña Marta…" />
         <div className="pn-van">
           <label>Van a abrir · {total} {total === 1 ? 'cuenta' : 'cuentas'}</label>
@@ -107,7 +107,7 @@ export default function SelectorCliente({ valor, onChange, onModoNuevo, error, s
         <button onClick={() => modoNuevo({ nombre: '', apodo: '' })}>+ Nuevo cliente</button>
       </div>
       <div className="pn-busca">
-        <input autoFocus value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nombre o apodo…" />
+        <input type="search" autoFocus value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nombre o apodo…" />
         {busca && <span onClick={() => setBusca('')}>✕</span>}
       </div>
       <div className="pn-lista">
@@ -123,7 +123,7 @@ export default function SelectorCliente({ valor, onChange, onModoNuevo, error, s
       {!soloCliente && (
         <>
           <label>O nombre libre (apodo, seña…)</label>
-          <input value={nombre} onChange={(e) => onChange({ ...valor, nombre: e.target.value })}
+          <input type="search" value={nombre} onChange={(e) => onChange({ ...valor, nombre: e.target.value })}
             placeholder="El Tigre, mesa ventana, Doña Marta…" />
           <div className={`pn-reg ${cliente ? 'si' : ''}`}>
             {cliente ? `✓ Cliente registrado: ${cliente.Nombre}` : nombre.trim() ? 'Sin cliente: no podrá fiar' : ''}

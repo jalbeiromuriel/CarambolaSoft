@@ -239,7 +239,7 @@ export default function Panel({ irACuenta, irAContador }) {
             {!creando && modal.tipo === 'BILLAR' && (
               <>
                 <label>Tarifa por hora (COP)</label>
-                <input type="number" inputMode="numeric" value={tarifa} onChange={(e) => setTarifa(e.target.value)} />
+                <input type="search" inputMode="numeric" value={tarifa} onChange={(e) => setTarifa(e.target.value.replace(/\D/g, ''))} />
               </>
             )}
             {!creando && error && <div className="pn-err">{error}{choque && <button className="pn-ir" onClick={() => { setModal(null); irACuenta(choque.Id); }}>Ir a esa cuenta →</button>}</div>}

@@ -82,7 +82,7 @@ export default function CuentaPagos({ admin, cerrar }) {
               </div>
             ))}
             <label>WhatsApp de la patrona (para enviar comprobantes)</label>
-            <input inputMode="tel" value={wa} placeholder="3001234567" onChange={(e) => setWa(e.target.value.replace(/[^\d ]/g, ''))} onBlur={() => guardarWhatsappPatrona(wa)} />
+            <input type="search" inputMode="tel" value={wa} placeholder="3001234567" onChange={(e) => setWa(e.target.value.replace(/[^\d ]/g, ''))} onBlur={() => guardarWhatsappPatrona(wa)} />
             <p className="au-nota">Estos datos se guardan solo en este equipo; no se publican en el código. Ocultar no borra la cuenta.</p>
             <div className="pn-acc"><button className="no" onClick={() => setVista('tarjeta')}>VOLVER</button>
               <button className="si" onClick={() => { setForm(cuentaNueva()); setError(''); setVista('form'); }}>+ AGREGAR CUENTA</button></div>
@@ -95,9 +95,9 @@ export default function CuentaPagos({ admin, cerrar }) {
             <label>Tipo</label>
             <select value={form.tipo} onChange={(e) => { const t = e.target.value; const prev = TIPOS_CUENTA.map((x) => x.banco); setForm({ ...form, tipo: t, banco: !form.banco || prev.includes(form.banco) ? cuentaNueva(t).banco : form.banco }); }}>
               {TIPOS_CUENTA.map((t) => <option key={t.v} value={t.v}>{t.t}</option>)}</select>
-            <label>Banco o nombre</label><input value={form.banco} onChange={(e) => setForm({ ...form, banco: e.target.value })} placeholder="Bancolombia · Cuenta de ahorros" />
-            <label>{form.tipo === 'BREB' ? 'Llave (celular, correo o código)' : 'Número'}</label><input value={form.numero} onChange={(e) => setForm({ ...form, numero: e.target.value })} placeholder="000 000000 00" />
-            <label>Titular</label><input value={form.titular} onChange={(e) => setForm({ ...form, titular: e.target.value })} />
+            <label>Banco o nombre</label><input type="search" value={form.banco} onChange={(e) => setForm({ ...form, banco: e.target.value })} placeholder="Bancolombia · Cuenta de ahorros" />
+            <label>{form.tipo === 'BREB' ? 'Llave (celular, correo o código)' : 'Número'}</label><input type="search" value={form.numero} onChange={(e) => setForm({ ...form, numero: e.target.value })} placeholder="000 000000 00" />
+            <label>Titular</label><input type="search" value={form.titular} onChange={(e) => setForm({ ...form, titular: e.target.value })} />
             <label>QR de cobro (opcional)</label>
             <div className="cp-qrrow">{form.qr && <img className="cp-qr mini" src={form.qr} alt="QR" />}<input type="file" accept="image/*" onChange={subirQr} />
               {form.qr && <button className="no" onClick={() => setForm({ ...form, qr: '' })}>Quitar</button>}</div>

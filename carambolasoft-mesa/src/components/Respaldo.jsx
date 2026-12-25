@@ -78,7 +78,7 @@ export default function Respaldo() {
           <span className="peligro">Esto BORRA todo lo que hay hoy en este PC y lo cambia por el respaldo. No se puede deshacer: si tienes dudas, descarga primero un respaldo de lo actual.</span>
           <label htmlFor="cf-frase">Escribe RESTAURAR para confirmar</label>
           <div className="cf-f">
-            <input id="cf-frase" className="cf-frase" autoComplete="off" value={frase} onChange={(e) => setFrase(e.target.value)} />
+            <input type="search" id="cf-frase" className="cf-frase" autoComplete="off" value={frase} onChange={(e) => setFrase(e.target.value)} />
             <button className="cf-peligro" disabled={frase.trim().toUpperCase() !== 'RESTAURAR' || ocupado} onClick={restaurar}>Reemplazar todo</button>
             <button className="cf-sec" disabled={ocupado} onClick={() => { setArchivo(null); setFrase(''); }}>Cancelar</button>
           </div>

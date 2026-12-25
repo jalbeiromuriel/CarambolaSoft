@@ -24,7 +24,7 @@ export default function FacturasBuscar() {
     <div className="cj-card">
       <div className="cj-sec">Facturas</div>
       <div className="fb-barra">
-        <input className="fb-in" autoFocus value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="🔎 F-0004, Chalo, 02/10…" />
+        <input type="search" className="fb-in" autoFocus value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="🔎 F-0004, Chalo, 02/10…" />
         <select value={estado} onChange={(e) => setEstado(e.target.value)}><option value="todas">Todas</option><option value="pagadas">Pagadas</option><option value="pendientes">Pendientes</option></select>
         <select value={periodo} onChange={(e) => setPeriodo(e.target.value)}><option value="todo">Todo el tiempo</option><option value="hoy">Hoy</option><option value="7d">Últimos 7 días</option></select>
       </div>

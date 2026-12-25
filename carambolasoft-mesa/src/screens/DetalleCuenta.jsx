@@ -512,7 +512,7 @@ export default function DetalleCuenta({ cuentaId, volver }) {
             <button className="ms-tab nueva" onClick={() => setNueva({ sel: { cliente: null, nombre: '', lista: [] }, creando: false, error: '' })}>＋ Nueva cuenta</button>
           </div>
           <div className="ms-busca">
-            <input value={q} onChange={(e) => setQ(e.target.value)}
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter' && lista[0]) { agregar(lista[0]); setQ(''); } }}
               placeholder="🔍 Buscar o escribir + Enter para agregar…" />
             {q && <span onClick={() => setQ('')}>✕</span>}
@@ -747,7 +747,7 @@ export default function DetalleCuenta({ cuentaId, volver }) {
                 <div className="cb-lab">💵 Pago del cliente</div>
                 <div className="cb-fila">
                   <div className="p"><small>PAGO</small>
-                    <input inputMode="numeric" placeholder="$ —" value={cobro.pago ? '$' + cobro.pago.toLocaleString('es-CO') : ''}
+                    <input type="search" inputMode="numeric" placeholder="$ —" value={cobro.pago ? '$' + cobro.pago.toLocaleString('es-CO') : ''}
                       onChange={(e) => setCobro({ ...cobro, pago: soloDigitos(e.target.value) })} /></div>
                   <div className="d"><small>DEVOLVER</small>
                     <div className="n">{devuelta !== null ? fmt(devuelta) : cobro.pago > 0 ? 'Falta ' + fmt(totalC - cobro.pago) : '—'}</div></div>
@@ -761,7 +761,7 @@ export default function DetalleCuenta({ cuentaId, volver }) {
                 <div className="cb-lab">Dos métodos</div>
                 <div className="cb-mx">
                   <div className="c a"><div className="t">MÉTODO 1</div>
-                    <input className="v" inputMode="numeric" placeholder="✎ Escribe el valor" autoFocus value={cobro.monto1 ? '$' + cobro.monto1.toLocaleString('es-CO') : ''}
+                    <input type="search" className="v" inputMode="numeric" placeholder="✎ Escribe el valor" autoFocus value={cobro.monto1 ? '$' + cobro.monto1.toLocaleString('es-CO') : ''}
                       onChange={(e) => setCobro({ ...cobro, monto1: soloDigitos(e.target.value) })} />
                     <div className="mm">{METODOS.map((m) => (
                       <button key={m.v} disabled={m.v === 'FIADO' && !pagador.ClienteId} className={cobro.metodo1 === m.v ? 'on' : ''}

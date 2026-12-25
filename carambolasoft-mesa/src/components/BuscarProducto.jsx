@@ -20,7 +20,7 @@ export default function BuscarProducto({ productos, elegido, elegir, detalle }) 
   );
   return (
     <div className="bp">
-      <input ref={caja} value={q} placeholder="Escribe parte del nombre: aguila, ron, papas..." autoComplete="off" aria-label="Buscar producto" onChange={(e) => { setQ(e.target.value); setK(0); }} onKeyDown={tecla} />
+      <input type="search" ref={caja} value={q} placeholder="Escribe parte del nombre: aguila, ron, papas..." autoComplete="off" aria-label="Buscar producto" onChange={(e) => { setQ(e.target.value); setK(0); }} onKeyDown={tecla} />
       {q.trim() && (l.length
         ? <div className="bp-l" ref={lista}>{l.map((p, i) => <button type="button" key={p.Id} className={i === k ? 'on' : ''} onMouseEnter={() => setK(i)} onClick={() => tomar(p)}><span>{p.Nombre}</span><small>{detalle?.(p)}</small></button>)}</div>
         : <div className="bp-nada">Ningún producto se llama así. Si es nuevo, créalo con «+ Nuevo».</div>)}

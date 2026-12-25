@@ -32,7 +32,7 @@ export function PremioModal({ maquinas, saldo, cerrar, guardado }) {
         <label>Máquina</label>
         <select value={maq} onChange={(e) => setMaq(e.target.value)}>{activas.map((m) => <option key={m.Id} value={m.Id}>{m.Nombre}</option>)}</select>
         <label>Valor del premio</label>
-        <input className="cj-hi" autoFocus inputMode="numeric" value={monto ? fmt(num(monto)) : ''} placeholder="$50.000" onChange={(e) => setMonto(e.target.value)} />
+        <input type="search" className="cj-hi" autoFocus inputMode="numeric" value={monto ? fmt(num(monto)) : ''} placeholder="$50.000" onChange={(e) => setMonto(e.target.value)} />
         {num(monto) > saldo && <div style={{ border: '1px solid #e8c06a88', background: '#e8c06a14', borderRadius: 10, padding: 10, color: '#e8c06a', marginTop: 10 }}>⚠️ El fondo tiene {fmt(saldo)}. Faltan {fmt(num(monto) - Math.max(0, saldo))}.<br /><small style={{ color: '#7d8597' }}>Se registra el premio y un préstamo de caja por la diferencia.</small></div>}
         <p className="cj-nota">Lo autoriza un Admin con su PIN. Baja el fondo de máquinas; no toca el cajón.</p>
         {error && <div className="pn-err">{error}</div>}
@@ -72,9 +72,9 @@ function MontoModal({ tipo, deuda, saldo, cerrar, guardado }) {
         <h3>{c.t}</h3>
         {tipo === 'DEVOLUCION' && <p className="cj-nota">Debe a la caja: <b>{fmt(deuda)}</b></p>}
         <label>Valor</label>
-        <input className="cj-hi" autoFocus inputMode="numeric" value={monto ? fmt(num(monto)) : ''} placeholder="$0" onChange={(e) => setMonto(e.target.value)} />
+        <input type="search" className="cj-hi" autoFocus inputMode="numeric" value={monto ? fmt(num(monto)) : ''} placeholder="$0" onChange={(e) => setMonto(e.target.value)} />
         <label>Nota (opcional)</label>
-        <input value={nota} placeholder={tipo === 'PRESTAMO' ? 'El dueño no ha mandado la plata' : ''} onChange={(e) => setNota(e.target.value)} />
+        <input type="search" value={nota} placeholder={tipo === 'PRESTAMO' ? 'El dueño no ha mandado la plata' : ''} onChange={(e) => setNota(e.target.value)} />
         {tipo === 'REPOSICION' && deuda > 0 && (
           <label style={{ display: 'flex', gap: 8, alignItems: 'center', letterSpacing: 0, textTransform: 'none', fontSize: 13, color: '#cbd0dc' }}>
             <input type="checkbox" style={{ width: 'auto' }} checked={devolver} onChange={(e) => setDevolver(e.target.checked)} />
@@ -102,7 +102,7 @@ function Admin({ maquinas, cerrar, cambio }) {
         {maquinas.map((m) => (
           <div className="cj-mv" key={m.Id}>
             {edit?.Id === m.Id
-              ? <input autoFocus value={edit.Nombre} onChange={(e) => setEdit({ ...edit, Nombre: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && run(async () => { await renombrarMaquina(m, edit.Nombre); setEdit(null); })} />
+              ? <input type="search" autoFocus value={edit.Nombre} onChange={(e) => setEdit({ ...edit, Nombre: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && run(async () => { await renombrarMaquina(m, edit.Nombre); setEdit(null); })} />
               : <span style={m.Activa === false ? { opacity: .5 } : null}>{m.Nombre}{m.Activa === false ? ' · pausada' : ''}</span>}
             <span style={{ display: 'flex', gap: 6 }}>
               <button className="cj-b" onClick={() => (edit?.Id === m.Id ? run(async () => { await renombrarMaquina(m, edit.Nombre); setEdit(null); }) : setEdit({ Id: m.Id, Nombre: m.Nombre }))}>{edit?.Id === m.Id ? '✓' : '✏️'}</button>
@@ -111,7 +111,7 @@ function Admin({ maquinas, cerrar, cambio }) {
           </div>
         ))}
         <label>Nueva máquina</label>
-        <input value={nuevo} placeholder="Ej. Tragamonedas 1" onChange={(e) => setNuevo(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && run(async () => { await crearMaquina(nuevo); setNuevo(''); })} />
+        <input type="search" value={nuevo} placeholder="Ej. Tragamonedas 1" onChange={(e) => setNuevo(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && run(async () => { await crearMaquina(nuevo); setNuevo(''); })} />
         <p className="cj-nota">Con historial una máquina solo se pausa (no se borra).</p>
         {error && <div className="pn-err">{error}</div>}
         <div className="cj-acc"><button onClick={cerrar}>Cerrar</button><button className="g" onClick={() => run(async () => { await crearMaquina(nuevo); setNuevo(''); })}>Agregar</button></div>
@@ -201,8 +201,8 @@ function EditarMov({ mov, cerrar, guardado }) {
     <div className="pn-velo" onClick={(e) => e.target === e.currentTarget && cerrar()}>
       <div className="pn-modal cj-mod">
         <h3>✏️ Editar {(ROT[mov.Tipo] ?? '').toLowerCase()}</h3>
-        <label>Valor</label><input className="cj-hi" inputMode="numeric" value={fmt(num(monto))} onChange={(e) => setMonto(e.target.value)} />
-        <label>Nota</label><input value={nota} onChange={(e) => setNota(e.target.value)} />
+        <label>Valor</label><input type="search" className="cj-hi" inputMode="numeric" value={fmt(num(monto))} onChange={(e) => setMonto(e.target.value)} />
+        <label>Nota</label><input type="search" value={nota} onChange={(e) => setNota(e.target.value)} />
         <div className="cj-acc"><button onClick={cerrar}>Cancelar</button><button className="g" disabled={!num(monto)} onClick={async () => { await editarMov(mov, { monto: num(monto), nota }); guardado(); }}>Guardar</button></div>
       </div>
     </div>
