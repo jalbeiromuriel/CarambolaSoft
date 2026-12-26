@@ -19,7 +19,7 @@ import { escribirMeta } from '../db/repository.js';
 import './Panel.css';
 import './Caja.css';
 
-const fmt = (n) => '$' + Math.round(n).toLocaleString('es-CO');
+const fmt = (n) => (Math.round(n) < 0 ? '−$' : '$') + Math.abs(Math.round(n)).toLocaleString('es-CO');
 const num = (v) => Number(String(v).replace(/\D/g, '')) || 0;
 const hora = (iso) => (iso ? new Date(iso).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' }) : '');
 const dia = (iso) => (iso ? new Date(iso).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
@@ -197,15 +197,18 @@ function Cierre({ t, cerrar, confirmar }) {
   const [contado, setContado] = useState(''); const [nota, setNota] = useState(''); const [error, setError] = useState('');
   const ar = contado === '' ? null : arqueo(r.efectivoEsperado, num(contado));
   function ok() {
-    if (contado === '') { setError('Cuenta el efectivo y escríbelo.'); return; }
-    if (ar.diferencia !== 0 && !nota.trim()) { setError('No cuadra: escribe en la nota por qué.'); return; }
+    if (contado === '') { setError('Escribe cuánto efectivo hay. Si no hay, pon 0.'); return; }
     confirmar(num(contado), nota);
   }
   return (
     <div className="pn-velo" onClick={(e) => e.target === e.currentTarget && cerrar()}>
       <div className="pn-modal cj-mod" style={{ maxWidth: 560 }}>
         <h3>🔒 Cerrar caja</h3>
-        <div className="cj-turno centro"><span>Vas a cerrar el turno del</span><b className="gr">{fechaBonita(t.fechaTurno)}</b><span>Abrió {diaHora(t.apertura)} · se cierra ahora, {diaHora(new Date().toISOString())}</span><span>Todo lo de este turno queda con esa fecha, aunque se haya vendido después de las 12.</span></div>
+        <div className="cj-turno centro"><b className="gr">{fechaBonita(t.fechaTurno)}</b><span>Vendido: {fmt(r.totalVendido)}</span></div>
+        <label>💵 ¿Cuánto efectivo hay en el cajón?</label>
+        <input type="search" className="cj-hi" autoFocus inputMode="numeric" placeholder="$0" value={contado === '' ? '' : fmt(num(contado))} onChange={(e) => { setContado(e.target.value.replace(/\D/g, '')); setError(''); }} />
+        <details className="cj-mas">
+          <summary>Ver cuentas y agregar nota (opcional)</summary>
         <div className="cj-card chico">
           <div className="cj-mr"><span>Ventas del turno ({r.nVentas})</span><span className="y ver">{fmt(r.totalVendido)}</span></div>
           {METODOS_CAJA.filter((m) => r.porMetodo[m]).map((m) => <div className="cj-mr sub" key={m}><span>· {nombreMetodo(m)}</span><span>{fmt(r.porMetodo[m])}</span></div>)}
@@ -215,14 +218,13 @@ function Cierre({ t, cerrar, confirmar }) {
           {t.canceladas.length > 0 && <div className="cj-mr"><span className="rojo">✕ Cuentas canceladas ({t.canceladas.length}), no suman</span><span className="z">{fmt(t.totalCanceladas)}</span></div>}
           <div className="cj-mr esp"><span>💵 Efectivo esperado en cajón</span><span className="y">{fmt(r.efectivoEsperado)}</span></div>
         </div>
-        <label>💵 Efectivo contado (billetes y monedas)</label>
-        <input type="search" className="cj-hi" autoFocus inputMode="numeric" placeholder="$0" value={contado === '' ? '' : fmt(num(contado))} onChange={(e) => { setContado(e.target.value.replace(/\D/g, '')); setError(''); }} />
-        {ar && <div className={`cj-dif ${ar.estado.toLowerCase()}`}><span>Diferencia (contado − esperado)</span><b>{ar.estado === 'CUADRA' ? '$0 · Cuadra ✓' : `${ar.diferencia > 0 ? '+' : '−'}${fmt(Math.abs(ar.diferencia))} · ${ar.estado === 'SOBRANTE' ? 'Sobrante' : 'Faltante'}`}</b></div>}
-        <label>Nota del cierre {ar && ar.diferencia !== 0 ? '(obligatoria)' : '(opcional)'}</label>
-        <input type="search" value={nota} placeholder="Si hay faltante o sobrante, escribe por qué…" onChange={(e) => { setNota(e.target.value); setError(''); }} />
-        <p className="cj-nota">Al confirmar, el turno se sella: ventas, gastos y diferencia ya no se pueden modificar. La diferencia queda registrada con tu nombre.</p>
+          {ar && <div className={`cj-dif ${ar.estado.toLowerCase()}`}><span>Diferencia</span><b>{ar.estado === 'CUADRA' ? '$0 · Cuadra ✓' : `${ar.diferencia > 0 ? '+' : '−'}${fmt(Math.abs(ar.diferencia))} · ${ar.estado === 'SOBRANTE' ? 'Sobrante' : 'Faltante'}`}</b></div>}
+          <label>Nota</label>
+          <input type="search" value={nota} placeholder="Opcional" onChange={(e) => setNota(e.target.value)} />
+        </details>
+        <p className="cj-nota">Después de cerrar, este turno no se puede cambiar.</p>
         {error && <div className="pn-err">{error}</div>}
-        <div className="cj-acc"><button onClick={cerrar}>Cancelar</button><button className="g" onClick={ok}>🔒 Sí, cerrar el turno</button></div>
+        <div className="cj-acc"><button onClick={cerrar}>Cancelar</button><button className="g" onClick={ok}>🔒 Cerrar caja</button></div>
       </div>
     </div>
   );

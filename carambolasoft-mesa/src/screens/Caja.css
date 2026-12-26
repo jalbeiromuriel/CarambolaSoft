@@ -55,3 +55,5 @@
 .cj-turno.centro{align-items:center;text-align:center}
 .cj-turno b.gr{font-size:24px}
 .cj-mv .tach{color:#8a93a6;text-decoration:line-through}
+
+.cj-mas{margin-top:14px}.cj-mas summary{cursor:pointer;color:#98a2b4;font-size:var(--fs-sec);padding:8px 0}
