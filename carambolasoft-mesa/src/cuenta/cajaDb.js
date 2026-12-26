@@ -33,14 +33,14 @@ export const registrarGasto = ({ concepto, monto, categoria, metodo, usuarioId, 
 
 /**
  * Cierra la caja: crea el turno, sella facturas/abonos/gastos con su Id y guarda el CIERRE_DIA confirmado (inmutable).
- * Devuelve el cierre. Lanza si hay cuentas abiertas.
+ * Devuelve el cierre. `contado` null = no se contó el efectivo. Lanza si hay cuentas abiertas.
  */
 export async function cerrarCaja({ usuario, contado, nota }) {
   const t = await cargarTurno();
   if (t.vacio) throw new Error('No hay movimientos en este turno: no hay nada que cerrar.');
   if (t.abiertas.length) throw new Error('Hay cuentas abiertas: ciérralas antes de cerrar caja.');
   const r = t.resumen, ahora = new Date().toISOString();
-  const ar = arqueo(r.efectivoEsperado, contado);
+  const ar = contado == null ? { diferencia: null } : arqueo(r.efectivoEsperado, contado);   // contar es opcional: sin conteo no hay diferencia
   const turno = await put('TURNOS_CAJA', { UsuarioId: usuario?.Id ?? null, FechaApertura: t.apertura ?? ahora, FechaCierre: ahora, BaseEfectivo: 0, EfectivoRealEntregado: contado });
   for (const f of t.facturas) await put('FACTURAS', { ...f, TurnoCajaId: turno.Id });
   for (const a of t.abonos) await put('ABONOS_FIADO', { ...a, TurnoCajaId: turno.Id });

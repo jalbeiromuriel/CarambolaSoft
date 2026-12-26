@@ -127,7 +127,7 @@ export default function Caja() {
                 {t.cierres.length === 0 && <div className="cj-vacio">Aún no hay cierres.</div>}
                 <div className="cj-lista">{t.cierres.map((c) => (
                   <div className="cj-mv" key={c.Id}>
-                    <div>{fechaBonita(c._fecha)}<small>cerró {diaHora(c.FechaCierre)} · {c.UsuarioNombre || '—'} · {c.NVentas} ventas · {c.Descuadre === 0 ? 'Cuadró ✓' : `${c.Descuadre > 0 ? 'Sobrante' : 'Faltante'} ${fmt(Math.abs(c.Descuadre))}`}{c.Nota ? ` · ${c.Nota}` : ''}</small>
+                    <div>{fechaBonita(c._fecha)}<small>cerró {diaHora(c.FechaCierre)} · {c.UsuarioNombre || '—'} · {c.NVentas} ventas · {c.EfectivoReportado == null ? 'Sin contar' : c.Descuadre === 0 ? 'Cuadró ✓' : `${c.Descuadre > 0 ? 'Sobrante' : 'Faltante'} ${fmt(Math.abs(c.Descuadre))}`}{c.Nota ? ` · ${c.Nota}` : ''}</small>
                       {t.notas.filter((n) => n.CierreId === c.Id).map((n) => <small className="cj-acl" key={n.Id}>📝 {n.Texto} — {n.UsuarioNombre}, {dia(n.FechaHora)}</small>)}</div>
                     <span className="cj-der"><b>{fmt(c.TotalGeneral)}</b><button className="cj-mini" title="Ver informe del cierre" onClick={() => setModal({ informe: c })}>Ver ⟶</button><button className="cj-mini" title="Anotar una aclaración (el cierre no se edita)" onClick={() => setModal({ aclarar: c })}>📝 Aclarar</button></span>
                   </div>
@@ -194,21 +194,22 @@ export function Gasto({ cerrar, guardar }) {
 
 function Cierre({ t, cerrar, confirmar }) {
   const r = t.resumen;
-  const [contado, setContado] = useState(''); const [nota, setNota] = useState(''); const [error, setError] = useState('');
+  const [contado, setContado] = useState(''); const [nota, setNota] = useState(''); const [ocupado, setOcupado] = useState(false);
   const ar = contado === '' ? null : arqueo(r.efectivoEsperado, num(contado));
   function ok() {
-    if (contado === '') { setError('Escribe cuánto efectivo hay. Si no hay, pon 0.'); return; }
-    confirmar(num(contado), nota);
+    if (ocupado) return;   // doble clic: un solo cierre
+    setOcupado(true);
+    confirmar(contado === '' ? null : num(contado), nota);
   }
   return (
     <div className="pn-velo" onClick={(e) => e.target === e.currentTarget && cerrar()}>
       <div className="pn-modal cj-mod" style={{ maxWidth: 560 }}>
         <h3>🔒 Cerrar caja</h3>
         <div className="cj-turno centro"><b className="gr">{fechaBonita(t.fechaTurno)}</b><span>Vendido: {fmt(r.totalVendido)}</span></div>
-        <label>💵 ¿Cuánto efectivo hay en el cajón?</label>
-        <input type="search" className="cj-hi" autoFocus inputMode="numeric" placeholder="$0" value={contado === '' ? '' : fmt(num(contado))} onChange={(e) => { setContado(e.target.value.replace(/\D/g, '')); setError(''); }} />
+        <label>Observación (opcional)</label>
+        <input type="search" autoFocus value={nota} placeholder="Solo si hay algo que anotar" onChange={(e) => setNota(e.target.value)} />
         <details className="cj-mas">
-          <summary>Ver cuentas y agregar nota (opcional)</summary>
+          <summary>Ver cuentas y contar efectivo (opcional)</summary>
         <div className="cj-card chico">
           <div className="cj-mr"><span>Ventas del turno ({r.nVentas})</span><span className="y ver">{fmt(r.totalVendido)}</span></div>
           {METODOS_CAJA.filter((m) => r.porMetodo[m]).map((m) => <div className="cj-mr sub" key={m}><span>· {nombreMetodo(m)}</span><span>{fmt(r.porMetodo[m])}</span></div>)}
@@ -218,13 +219,12 @@ function Cierre({ t, cerrar, confirmar }) {
           {t.canceladas.length > 0 && <div className="cj-mr"><span className="rojo">✕ Cuentas canceladas ({t.canceladas.length}), no suman</span><span className="z">{fmt(t.totalCanceladas)}</span></div>}
           <div className="cj-mr esp"><span>💵 Efectivo esperado en cajón</span><span className="y">{fmt(r.efectivoEsperado)}</span></div>
         </div>
+          <label>💵 Efectivo contado</label>
+          <input type="search" className="cj-hi" inputMode="numeric" placeholder="$ —" value={contado === '' ? '' : fmt(num(contado))} onChange={(e) => setContado(e.target.value.replace(/\D/g, ''))} />
           {ar && <div className={`cj-dif ${ar.estado.toLowerCase()}`}><span>Diferencia</span><b>{ar.estado === 'CUADRA' ? '$0 · Cuadra ✓' : `${ar.diferencia > 0 ? '+' : '−'}${fmt(Math.abs(ar.diferencia))} · ${ar.estado === 'SOBRANTE' ? 'Sobrante' : 'Faltante'}`}</b></div>}
-          <label>Nota</label>
-          <input type="search" value={nota} placeholder="Opcional" onChange={(e) => setNota(e.target.value)} />
         </details>
         <p className="cj-nota">Después de cerrar, este turno no se puede cambiar.</p>
-        {error && <div className="pn-err">{error}</div>}
-        <div className="cj-acc"><button onClick={cerrar}>Cancelar</button><button className="g" onClick={ok}>🔒 Cerrar caja</button></div>
+        <div className="cj-acc"><button onClick={cerrar}>Cancelar</button><button className="g" disabled={ocupado} onClick={ok}>🔒 Cerrar caja</button></div>
       </div>
     </div>
   );

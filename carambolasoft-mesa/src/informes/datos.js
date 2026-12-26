@@ -62,7 +62,7 @@ export function datosCierre({ facturas, abonos, gastos, maq = [], pers = [], ped
   const resumen = resumenTurno({ facturas, abonos, gastos, maq, pers });
   return {
     resumen, cierre, sellado: !!cierre, notas, canceladas, fechaTurno,
-    arqueo: cierre ? { esperado: cierre.EfectivoEsperado ?? resumen.efectivoEsperado, contado: cierre.EfectivoReportado, ...arqueo(cierre.EfectivoEsperado ?? resumen.efectivoEsperado, cierre.EfectivoReportado) } : null,
+    arqueo: cierre && cierre.EfectivoReportado != null ? { esperado: cierre.EfectivoEsperado ?? resumen.efectivoEsperado, contado: cierre.EfectivoReportado, ...arqueo(cierre.EfectivoEsperado ?? resumen.efectivoEsperado, cierre.EfectivoReportado) } : null,
     detalle: detalleVentas({ facturas, pedidos, productos, etiquetaDe }),
     gastos: [...gastos].sort((a, b) => (a.FechaHora ?? '').localeCompare(b.FechaHora ?? '')),
   };
